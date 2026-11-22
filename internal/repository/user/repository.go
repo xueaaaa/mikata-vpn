@@ -50,7 +50,7 @@ func (r *userRepository) Create(ctx context.Context, telegramId int64, username 
 }
 
 func (r *userRepository) Get(ctx context.Context, telegramId int64) (User, error) {
-	sql := `SELECT ID, TelegramID, Username, AccessLevel, Blocked, CreatedAt
+	sql := `SELECT id, telegram_id, username, access_level, blocked, created_at
 			FROM users
 			WHERE TelegramID = $1;`
 
@@ -75,8 +75,8 @@ func (r *userRepository) Get(ctx context.Context, telegramId int64) (User, error
 
 func (r *userRepository) ChangeUsername(ctx context.Context, telegramId int64, newUsername string) error {
 	sql := `UPDATE users
-			SET Username = $1
-			WHERE TelegramID = $2;`
+			SET username = $1
+			WHERE telegram_id = $2;`
 
 	tag, err := r.pool.Exec(ctx, sql, newUsername, telegramId)
 	if err != nil {
@@ -91,8 +91,8 @@ func (r *userRepository) ChangeUsername(ctx context.Context, telegramId int64, n
 
 func (r *userRepository) Block(ctx context.Context, telegramId int64, blocked bool) error {
 	sql := `UPDATE users
-			SET Blocked = $1
-			WHERE TelegramID = $2;`
+			SET blocked = $1
+			WHERE telegram_id = $2;`
 
 	tag, err := r.pool.Exec(ctx, sql, blocked, telegramId)
 	if err != nil {

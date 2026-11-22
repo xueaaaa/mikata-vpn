@@ -1,8 +1,8 @@
 CREATE TABLE users (
-    ID uuid DEFAULT uuidv7() PRIMARY KEY,
-    TelegramID BIGINT UNIQUE NOT NULL,
-    Username VARCHAR(255),
-    AccessLevel INT DEFAULT 0,
-    Blocked BOOLEAN DEFAULT false,
-    CreatedAt TIMESTAMPTZ NOT NULL DEFAULT now()
+    id uuid DEFAULT uuidv7() PRIMARY KEY,
+    telegram_id BIGINT UNIQUE NOT NULL,
+    username VARCHAR(255),
+    access_level INT DEFAULT 0,
+    blocked BOOLEAN DEFAULT false,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

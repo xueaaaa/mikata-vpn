@@ -1,0 +1,1 @@
+DROP TABLE payment_providers, payment_methods, plan_payment_methods, plans;
