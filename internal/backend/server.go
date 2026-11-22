@@ -1,0 +1,43 @@
+package backend
+
+import (
+	"context"
+	"net/http"
+	"time"
+
+	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/user"
+)
+
+type Server struct {
+	server *http.Server
+}
+
+func NewServer(
+	addr string,
+	user user.UserHandler,
+	readHeaderTimeout time.Duration,
+	readTimeout time.Duration,
+	writeTimeout time.Duration,
+	idleTimeout time.Duration,
+) *Server {
+	router := NewRouter(user)
+
+	return &Server{
+		server: &http.Server{
+			Addr:              addr,
+			Handler:           router,
+			ReadHeaderTimeout: readHeaderTimeout,
+			ReadTimeout:       readTimeout,
+			WriteTimeout:      writeTimeout,
+			IdleTimeout:       idleTimeout,
+		},
+	}
+}
+
+func (s *Server) Run() error {
+	return s.server.ListenAndServe()
+}
+
+func (s *Server) Shutdown(ctx context.Context) error {
+	return s.server.Shutdown(ctx)
+}

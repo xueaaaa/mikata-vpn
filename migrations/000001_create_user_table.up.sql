@@ -1,0 +1,6 @@
+CREATE TABLE users (
+    ID uuid DEFAULT uuidv7() PRIMARY KEY,
+    TelegramID BIGINT UNIQUE NOT NULL,
+    Username VARCHAR(255),
+    CreatedAt TIMESTAMPTZ NOT NULL DEFAULT now()
+);

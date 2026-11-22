@@ -1,0 +1,30 @@
+.PHONY: up down restart logs ps db-shell migrate-up test vet check
+
+up:
+	docker compose up --build -d
+
+down:
+	docker compose down
+
+restart:
+	docker compose restart backend
+
+logs:
+	docker compose logs -f backend
+
+ps:
+	docker compose ps -a
+
+db-shell:
+	docker compose exec db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+
+migrate-up:
+	docker compose run --rm migrate
+
+test:
+	go test ./...
+
+vet:
+	go vet ./...
+
+check: test vet
