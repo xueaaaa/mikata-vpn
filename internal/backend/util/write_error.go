@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/xueaaaa/mikata-vpn/internal/backend/errors"
+	"github.com/xueaaaa/mikata-vpn/internal/errors"
 )
 
 func WriteError(w http.ResponseWriter, statusCode int, msg string) {

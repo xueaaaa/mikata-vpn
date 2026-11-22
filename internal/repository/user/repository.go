@@ -2,14 +2,21 @@ package user
 
 import (
 	"context"
+	errors2 "errors"
+	"fmt"
 	"uuid"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/xueaaaa/mikata-vpn/internal/errors"
 )
 
 type UserRepository interface {
 	Create(ctx context.Context, telegramId int64, username *string) (uuid.UUID, error)
 	Get(ctx context.Context, telegramId int64) (User, error)
+	ChangeUsername(ctx context.Context, telegramId int64, newUsername string) error
+	Block(ctx context.Context, telegramId int64, blocked bool) error
 }
 
 type userRepository struct {
@@ -30,7 +37,14 @@ func (r *userRepository) Create(ctx context.Context, telegramId int64, username 
 	var id uuid.UUID
 	err := r.pool.QueryRow(ctx, sql, telegramId, username).Scan(&id)
 	if err != nil {
-		return uuid.Nil(), err
+		var pgErr *pgconn.PgError
+		if errors2.As(err, &pgErr) &&
+			pgErr.Code == "23505" &&
+			pgErr.ConstraintName == "users_telegramid_key" {
+			return uuid.Nil(), errors.ErrUserAlreadyExists
+		}
+
+		return uuid.Nil(), fmt.Errorf("create user: %w", err)
 	}
 	return id, nil
 }
@@ -50,7 +64,43 @@ func (r *userRepository) Get(ctx context.Context, telegramId int64) (User, error
 		&user.CreatedAt,
 	)
 	if err != nil {
-		return User{}, err
+		if errors2.Is(err, pgx.ErrNoRows) {
+			return User{}, errors.ErrUserNotFound
+		}
+
+		return User{}, fmt.Errorf("get user by telegram ID: %w", err)
 	}
 	return user, nil
+}
+
+func (r *userRepository) ChangeUsername(ctx context.Context, telegramId int64, newUsername string) error {
+	sql := `UPDATE users
+			SET Username = $1
+			WHERE TelegramID = $2;`
+
+	tag, err := r.pool.Exec(ctx, sql, newUsername, telegramId)
+	if err != nil {
+		return fmt.Errorf("change username: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return errors.ErrUserNotFound
+	}
+
+	return nil
+}
+
+func (r *userRepository) Block(ctx context.Context, telegramId int64, blocked bool) error {
+	sql := `UPDATE users
+			SET Blocked = $1
+			WHERE TelegramID = $2;`
+
+	tag, err := r.pool.Exec(ctx, sql, blocked, telegramId)
+	if err != nil {
+		return fmt.Errorf("block user: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return errors.ErrUserNotFound
+	}
+
+	return nil
 }

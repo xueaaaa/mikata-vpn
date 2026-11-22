@@ -2,18 +2,21 @@ package user
 
 import (
 	"encoding/json"
+	errors2 "errors"
 	"io"
 	"log/slog"
 	"net/http"
 
-	"github.com/xueaaaa/mikata-vpn/internal/backend/errors"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/util"
+	"github.com/xueaaaa/mikata-vpn/internal/errors"
 	"github.com/xueaaaa/mikata-vpn/internal/service/user"
 )
 
 type UserHandler interface {
 	Create(w http.ResponseWriter, r *http.Request)
 	Get(w http.ResponseWriter, r *http.Request)
+	ChangeUsername(w http.ResponseWriter, r *http.Request)
+	Block(w http.ResponseWriter, r *http.Request)
 }
 
 type userHandler struct {
@@ -34,7 +37,7 @@ func (h *userHandler) Create(w http.ResponseWriter, r *http.Request) {
 	data, err := io.ReadAll(r.Body)
 	if err != nil {
 		h.logger.Error(err.Error())
-		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest)
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
 		return
 	}
 
@@ -42,14 +45,19 @@ func (h *userHandler) Create(w http.ResponseWriter, r *http.Request) {
 	err = json.Unmarshal(data, &dto)
 	if err != nil {
 		h.logger.Error(err.Error())
-		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest)
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
 		return
 	}
 
 	id, err := h.service.Create(r.Context(), dto.TelegramID, dto.Username)
 	if err != nil {
-		h.logger.Error(err.Error())
-		util.WriteError(w, http.StatusInternalServerError, errors.ErrCreatingUser)
+		switch {
+		case errors2.Is(err, errors.ErrUserAlreadyExists):
+			util.WriteError(w, http.StatusConflict, err.Error())
+		default:
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, errors.ErrInternalServerError.Error())
+		}
 		return
 	}
 
@@ -64,7 +72,7 @@ func (h *userHandler) Get(w http.ResponseWriter, r *http.Request) {
 	data, err := io.ReadAll(r.Body)
 	if err != nil {
 		h.logger.Error(err.Error())
-		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest)
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
 		return
 	}
 
@@ -72,16 +80,87 @@ func (h *userHandler) Get(w http.ResponseWriter, r *http.Request) {
 	err = json.Unmarshal(data, &dto)
 	if err != nil {
 		h.logger.Error(err.Error())
-		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest)
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
 		return
 	}
 
 	user, err := h.service.Get(r.Context(), dto.TelegramID)
 	if err != nil {
-		h.logger.Error(err.Error())
-		util.WriteError(w, http.StatusInternalServerError, errors.ErrGettingUser)
+		switch {
+		case errors2.Is(err, errors.ErrUserNotFound):
+			util.WriteError(w, http.StatusNotFound, err.Error())
+		default:
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, errors.ErrInternalServerError.Error())
+		}
 		return
 	}
 
 	util.WriteResponse(w, http.StatusOK, user)
+}
+
+func (h *userHandler) ChangeUsername(w http.ResponseWriter, r *http.Request) {
+	defer r.Body.Close()
+
+	data, err := io.ReadAll(r.Body)
+	if err != nil {
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	var dto ChangeUsernameRequestDTO
+	err = json.Unmarshal(data, &dto)
+	if err != nil {
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	err = h.service.ChangeUsername(r.Context(), dto.TelegramID, dto.NewUsername)
+	if err != nil {
+		switch {
+		case errors2.Is(err, errors.ErrUserNotFound):
+			util.WriteError(w, http.StatusNotFound, err.Error())
+		default:
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, errors.ErrInternalServerError.Error())
+		}
+		return
+	}
+
+	util.WriteResponse(w, http.StatusNoContent, nil)
+}
+
+func (h *userHandler) Block(w http.ResponseWriter, r *http.Request) {
+	defer r.Body.Close()
+
+	data, err := io.ReadAll(r.Body)
+	if err != nil {
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	var dto BlockRequestDTO
+	err = json.Unmarshal(data, &dto)
+	if err != nil {
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	err = h.service.Block(r.Context(), dto.TelegramID, dto.Blocked)
+	if err != nil {
+		switch {
+		case errors2.Is(err, errors.ErrUserNotFound):
+			util.WriteError(w, http.StatusNotFound, err.Error())
+		default:
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, errors.ErrInternalServerError.Error())
+		}
+		return
+	}
+
+	util.WriteResponse(w, http.StatusNoContent, nil)
 }

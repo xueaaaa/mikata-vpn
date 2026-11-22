@@ -14,6 +14,8 @@ func NewRouter(
 		r.Route("/user", func(r chi.Router) {
 			r.Post("/", user.Create)
 			r.Get("/", user.Get)
+			r.Patch("/username", user.ChangeUsername)
+			r.Patch("/block", user.Block)
 		})
 	})
 

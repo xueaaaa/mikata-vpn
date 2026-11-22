@@ -14,3 +14,13 @@ type CreateUserResponseDTO struct {
 type GetUserRequestDTO struct {
 	TelegramID int64 `json:"telegram_id"`
 }
+
+type ChangeUsernameRequestDTO struct {
+	TelegramID  int64  `json:"telegram_id"`
+	NewUsername string `json:"new_username"`
+}
+
+type BlockRequestDTO struct {
+	TelegramID int64 `json:"telegram_id"`
+	Blocked    bool  `json:"blocked"`
+}
