@@ -9,3 +9,4 @@ type ErrorResponse struct {
 
 var ErrReadingRequest = "error reading request"
 var ErrCreatingUser = "error creating user"
+var ErrGettingUser = "error getting user"

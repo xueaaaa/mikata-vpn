@@ -21,6 +21,12 @@ db-shell:
 migrate-up:
 	docker compose run --rm migrate
 
+migrate-down:
+	docker compose run --rm migrate \
+      -path /migrations \
+      -database 'postgres://$$POSTGRES_USER:$$POSTGRES_PASSWORD@db:5432/$$POSTGRES_DB?sslmode=disable' \
+      down
+
 test:
 	go test ./...
 

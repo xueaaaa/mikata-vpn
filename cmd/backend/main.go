@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"log"
+	"log/slog"
 	"net/http"
+	"os"
 
 	"github.com/xueaaaa/mikata-vpn/internal/backend"
 	user3 "github.com/xueaaaa/mikata-vpn/internal/backend/handlers/user"
@@ -29,11 +31,15 @@ func main() {
 		return
 	}
 
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+		Level: slog.LevelInfo,
+	}))
+
 	userRepo := user.NewRepository(pool)
 
 	userService := user2.NewService(userRepo)
 
-	userHandler := user3.NewHandler(userService)
+	userHandler := user3.NewHandler(userService, logger)
 
 	server := backend.NewServer(
 		cfg.Server.Addr,

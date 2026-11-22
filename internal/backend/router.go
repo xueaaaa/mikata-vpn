@@ -12,7 +12,8 @@ func NewRouter(
 
 	r.Route("/api", func(r chi.Router) {
 		r.Route("/user", func(r chi.Router) {
-			r.Post("/create", user.Create)
+			r.Post("/", user.Create)
+			r.Get("/", user.Get)
 		})
 	})
 

@@ -10,3 +10,7 @@ type CreateUserRequestDTO struct {
 type CreateUserResponseDTO struct {
 	ID uuid.UUID `json:"id"`
 }
+
+type GetUserRequestDTO struct {
+	TelegramID int64 `json:"telegram_id"`
+}
