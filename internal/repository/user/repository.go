@@ -13,10 +13,10 @@ import (
 )
 
 type UserRepository interface {
-	Create(ctx context.Context, telegramId int64, username *string) (uuid.UUID, error)
-	Get(ctx context.Context, telegramId int64) (User, error)
-	ChangeUsername(ctx context.Context, telegramId int64, newUsername string) error
-	Block(ctx context.Context, telegramId int64, blocked bool) error
+	Create(ctx context.Context, telegramID int64, username *string) (uuid.UUID, error)
+	Get(ctx context.Context, telegramID int64) (User, error)
+	ChangeUsername(ctx context.Context, telegramID int64, newUsername string) error
+	Block(ctx context.Context, telegramID int64, blocked bool) error
 }
 
 type userRepository struct {
