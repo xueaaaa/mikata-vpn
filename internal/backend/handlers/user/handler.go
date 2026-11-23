@@ -17,6 +17,7 @@ type UserHandler interface {
 	Get(w http.ResponseWriter, r *http.Request)
 	ChangeUsername(w http.ResponseWriter, r *http.Request)
 	Block(w http.ResponseWriter, r *http.Request)
+	Delete(w http.ResponseWriter, r *http.Request)
 }
 
 type userHandler struct {
@@ -151,6 +152,39 @@ func (h *userHandler) Block(w http.ResponseWriter, r *http.Request) {
 	}
 
 	err = h.service.Block(r.Context(), dto.TelegramID, dto.Blocked)
+	if err != nil {
+		switch {
+		case errors2.Is(err, errors.ErrUserNotFound):
+			util.WriteError(w, http.StatusNotFound, err.Error())
+		default:
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, errors.ErrInternalServerError.Error())
+		}
+		return
+	}
+
+	util.WriteResponse(w, http.StatusNoContent, nil)
+}
+
+func (h *userHandler) Delete(w http.ResponseWriter, r *http.Request) {
+	defer r.Body.Close()
+
+	data, err := io.ReadAll(r.Body)
+	if err != nil {
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	var dto DeleteUserRequestDTO
+	err = json.Unmarshal(data, &dto)
+	if err != nil {
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	err = h.service.Delete(r.Context(), dto.TelegramID)
 	if err != nil {
 		switch {
 		case errors2.Is(err, errors.ErrUserNotFound):

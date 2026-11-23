@@ -17,6 +17,7 @@ type UserRepository interface {
 	Get(ctx context.Context, telegramID int64) (User, error)
 	ChangeUsername(ctx context.Context, telegramID int64, newUsername string) error
 	Block(ctx context.Context, telegramID int64, blocked bool) error
+	Delete(ctx context.Context, telegramID int64) error
 }
 
 type userRepository struct {
@@ -97,6 +98,21 @@ func (r *userRepository) Block(ctx context.Context, telegramId int64, blocked bo
 	tag, err := r.pool.Exec(ctx, sql, blocked, telegramId)
 	if err != nil {
 		return fmt.Errorf("block user: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return errors.ErrUserNotFound
+	}
+
+	return nil
+}
+
+func (r *userRepository) Delete(ctx context.Context, telegramID int64) error {
+	sql := `DELETE FROM users
+			WHERE telegram_id = $1;`
+
+	tag, err := r.pool.Exec(ctx, sql, telegramID)
+	if err != nil {
+		return fmt.Errorf("delete user: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
 		return errors.ErrUserNotFound

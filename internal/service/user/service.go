@@ -12,6 +12,7 @@ type UserService interface {
 	Get(ctx context.Context, telegramID int64) (User, error)
 	ChangeUsername(ctx context.Context, telegramID int64, newUsername string) error
 	Block(ctx context.Context, telegramID int64, blocked bool) error
+	Delete(ctx context.Context, telegramID int64) error
 }
 
 type userService struct {
@@ -44,10 +45,14 @@ func (s *userService) Get(ctx context.Context, telegramID int64) (User, error) {
 	}, err
 }
 
-func (s *userService) ChangeUsername(ctx context.Context, telegramId int64, newUsername string) error {
-	return s.repository.ChangeUsername(ctx, telegramId, newUsername)
+func (s *userService) ChangeUsername(ctx context.Context, telegramID int64, newUsername string) error {
+	return s.repository.ChangeUsername(ctx, telegramID, newUsername)
 }
 
-func (s *userService) Block(ctx context.Context, telegramId int64, blocked bool) error {
-	return s.repository.Block(ctx, telegramId, blocked)
+func (s *userService) Block(ctx context.Context, telegramID int64, blocked bool) error {
+	return s.repository.Block(ctx, telegramID, blocked)
+}
+
+func (s *userService) Delete(ctx context.Context, telegramID int64) error {
+	return s.repository.Delete(ctx, telegramID)
 }

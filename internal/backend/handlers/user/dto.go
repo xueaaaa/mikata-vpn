@@ -24,3 +24,7 @@ type BlockRequestDTO struct {
 	TelegramID int64 `json:"telegram_id"`
 	Blocked    bool  `json:"blocked"`
 }
+
+type DeleteUserRequestDTO struct {
+	TelegramID int64 `json:"telegram_id"`
+}
