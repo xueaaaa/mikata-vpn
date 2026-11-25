@@ -17,5 +17,6 @@ var (
 	ErrUserNotFound      = errors.New("user not found")
 	ErrUserAlreadyExists = errors.New("user already exists")
 
+	ErrPaymentProviderNotFound      = errors.New("payment provider not found")
 	ErrPaymentProviderAlreadyExists = errors.New("payment provider already exists")
 )

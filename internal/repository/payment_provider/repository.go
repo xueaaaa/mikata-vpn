@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"uuid"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/xueaaaa/mikata-vpn/internal/errors"
@@ -51,20 +52,73 @@ func (p *paymentProviderRepository) Create(ctx context.Context, code string, nam
 }
 
 func (p *paymentProviderRepository) Get(ctx context.Context, code string) (PaymentProvider, error) {
-	//TODO implement me
-	panic("implement me")
+	sql := `SELECT id, code, name, is_active, created_at, updated_at
+			FROM payment_providers
+			WHERE code = $1;`
+
+	var pp PaymentProvider
+	err := p.pool.QueryRow(ctx, sql, code).Scan(
+		&pp.ID,
+		&pp.Code,
+		&pp.Name,
+		&pp.IsActive,
+		&pp.CreatedAt,
+		&pp.UpdatedAt,
+	)
+	if err != nil {
+		if errors2.Is(err, pgx.ErrNoRows) {
+			return PaymentProvider{}, errors.ErrPaymentProviderNotFound
+		}
+
+		return PaymentProvider{}, err
+	}
+
+	return pp, nil
 }
 
 func (p *paymentProviderRepository) ChangeName(ctx context.Context, code string, newName string) error {
-	//TODO implement me
-	panic("implement me")
+	sql := `UPDATE payment_providers
+			SET name = $1
+			WHERE code = $2;`
+
+	tag, err := p.pool.Exec(ctx, sql, newName, code)
+	if err != nil {
+		return fmt.Errorf("change payment provider name: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return errors.ErrPaymentProviderNotFound
+	}
+
+	return nil
 }
 
 func (p *paymentProviderRepository) ChangeActive(ctx context.Context, code string, isActive bool) error {
-	//TODO implement me
-	panic("implement me")
+	sql := `UPDATE payment_providers
+			SET is_active = $1
+			WHERE code = $2;`
+
+	tag, err := p.pool.Exec(ctx, sql, isActive, code)
+	if err != nil {
+		return fmt.Errorf("change payment provider active status: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return errors.ErrPaymentProviderNotFound
+	}
+
+	return nil
 }
 
 func (p *paymentProviderRepository) Delete(ctx context.Context, code string) error {
+	sql := `DELETE FROM payment_providers
+			WHERE code = $1;`
 
+	tag, err := p.pool.Exec(ctx, sql, &code)
+	if err != nil {
+		return fmt.Errorf("delete payment provider: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return errors.ErrPaymentProviderNotFound
+	}
+
+	return nil
 }
