@@ -78,7 +78,7 @@ func (p *paymentProviderRepository) Get(ctx context.Context, code string) (Payme
 
 func (p *paymentProviderRepository) ChangeName(ctx context.Context, code string, newName string) error {
 	sql := `UPDATE payment_providers
-			SET name = $1
+			SET name = $1, updated_at = now()
 			WHERE code = $2;`
 
 	tag, err := p.pool.Exec(ctx, sql, newName, code)
@@ -94,7 +94,7 @@ func (p *paymentProviderRepository) ChangeName(ctx context.Context, code string,
 
 func (p *paymentProviderRepository) ChangeActive(ctx context.Context, code string, isActive bool) error {
 	sql := `UPDATE payment_providers
-			SET is_active = $1
+			SET is_active = $1, updated_at = now()
 			WHERE code = $2;`
 
 	tag, err := p.pool.Exec(ctx, sql, isActive, code)
