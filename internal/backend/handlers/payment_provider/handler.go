@@ -1,0 +1,67 @@
+package payment_provider
+
+import (
+	"encoding/json"
+	errors2 "errors"
+	"io"
+	"log/slog"
+	"net/http"
+
+	"github.com/xueaaaa/mikata-vpn/internal/backend/util"
+	"github.com/xueaaaa/mikata-vpn/internal/errors"
+	"github.com/xueaaaa/mikata-vpn/internal/service/payment_provider"
+)
+
+type PaymentProviderHandler interface {
+	Create(w http.ResponseWriter, r *http.Request)
+}
+
+type paymentProviderHandler struct {
+	service payment_provider.PaymentProviderService
+	logger  *slog.Logger
+}
+
+func NewHandler(
+	service payment_provider.PaymentProviderService,
+	logger *slog.Logger,
+) PaymentProviderHandler {
+	return &paymentProviderHandler{
+		service: service,
+		logger:  logger,
+	}
+}
+
+func (h *paymentProviderHandler) Create(w http.ResponseWriter, r *http.Request) {
+	defer r.Body.Close()
+
+	data, err := io.ReadAll(r.Body)
+	if err != nil {
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	var dto CreatePaymentProviderRequestDTO
+	err = json.Unmarshal(data, &dto)
+	if err != nil {
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	id, err := h.service.Create(r.Context(), dto.Code, dto.Name, dto.IsActive)
+	if err != nil {
+		switch {
+		case errors2.Is(err, errors.ErrPaymentProviderAlreadyExists):
+			util.WriteError(w, http.StatusConflict, err.Error())
+		default:
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, errors.ErrInternalServerError.Error())
+		}
+		return
+	}
+
+	util.WriteResponse(w, http.StatusCreated, CreatePaymentProviderResponseDTO{
+		ID: id,
+	})
+}

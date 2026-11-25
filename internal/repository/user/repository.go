@@ -31,7 +31,7 @@ func NewRepository(pool *pgxpool.Pool) UserRepository {
 }
 
 func (r *userRepository) Create(ctx context.Context, telegramId int64, username *string) (uuid.UUID, error) {
-	sql := `INSERT INTO users (TelegramID, Username)
+	sql := `INSERT INTO users (telegram_id, username)
 			VALUES ($1, $2)
 			RETURNING id;`
 
@@ -53,7 +53,7 @@ func (r *userRepository) Create(ctx context.Context, telegramId int64, username 
 func (r *userRepository) Get(ctx context.Context, telegramId int64) (User, error) {
 	sql := `SELECT id, telegram_id, username, access_level, blocked, created_at
 			FROM users
-			WHERE TelegramID = $1;`
+			WHERE telegram_id = $1;`
 
 	var user User
 	err := r.pool.QueryRow(ctx, sql, telegramId).Scan(

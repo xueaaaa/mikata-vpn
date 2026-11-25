@@ -9,10 +9,13 @@ import (
 	"os"
 
 	"github.com/xueaaaa/mikata-vpn/internal/backend"
+	payment_provider3 "github.com/xueaaaa/mikata-vpn/internal/backend/handlers/payment_provider"
 	user3 "github.com/xueaaaa/mikata-vpn/internal/backend/handlers/user"
 	"github.com/xueaaaa/mikata-vpn/internal/config"
 	"github.com/xueaaaa/mikata-vpn/internal/repository"
+	"github.com/xueaaaa/mikata-vpn/internal/repository/payment_provider"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/user"
+	payment_provider2 "github.com/xueaaaa/mikata-vpn/internal/service/payment_provider"
 	user2 "github.com/xueaaaa/mikata-vpn/internal/service/user"
 )
 
@@ -36,14 +39,18 @@ func main() {
 	}))
 
 	userRepo := user.NewRepository(pool)
+	ppRepo := payment_provider.NewRepository(pool)
 
 	userService := user2.NewService(userRepo)
+	ppService := payment_provider2.NewService(ppRepo)
 
 	userHandler := user3.NewHandler(userService, logger)
+	ppHandler := payment_provider3.NewHandler(ppService, logger)
 
 	server := backend.NewServer(
 		cfg.Server.Addr,
 		userHandler,
+		ppHandler,
 		cfg.Server.ReadHeaderTimeout,
 		cfg.Server.ReadTimeout,
 		cfg.Server.WriteTimeout,

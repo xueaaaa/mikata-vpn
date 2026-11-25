@@ -1,3 +1,5 @@
+include .env
+
 .PHONY: up down restart logs ps db-shell migrate-up test vet check
 
 up:
@@ -23,9 +25,9 @@ migrate-up:
 
 migrate-down:
 	docker compose run --rm migrate \
-      -path /migrations \
-      -database 'postgres://$$POSTGRES_USER:$$POSTGRES_PASSWORD@db:5432/$$POSTGRES_DB?sslmode=disable' \
-      down
+		-path /migrations \
+		-database 'postgres://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@db:5432/$(POSTGRES_DB)?sslmode=disable' \
+		down
 
 test:
 	go test -v ./...

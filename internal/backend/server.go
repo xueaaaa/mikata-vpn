@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/payment_provider"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/user"
 )
 
@@ -15,12 +16,13 @@ type Server struct {
 func NewServer(
 	addr string,
 	user user.UserHandler,
+	pp payment_provider.PaymentProviderHandler,
 	readHeaderTimeout time.Duration,
 	readTimeout time.Duration,
 	writeTimeout time.Duration,
 	idleTimeout time.Duration,
 ) *Server {
-	router := NewRouter(user)
+	router := NewRouter(user, pp)
 
 	return &Server{
 		server: &http.Server{

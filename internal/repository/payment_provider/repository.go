@@ -24,19 +24,19 @@ type paymentProviderRepository struct {
 	pool *pgxpool.Pool
 }
 
-func NewPaymentProviderRepository(pool *pgxpool.Pool) PaymentProviderRepository {
+func NewRepository(pool *pgxpool.Pool) PaymentProviderRepository {
 	return &paymentProviderRepository{
 		pool: pool,
 	}
 }
 
-func (p *paymentProviderRepository) Create(ctx context.Context, code string, name string, isActive bool) (uuid.UUID, error) {
+func (r *paymentProviderRepository) Create(ctx context.Context, code string, name string, isActive bool) (uuid.UUID, error) {
 	sql := `INSERT INTO payment_providers (code, name, is_active)
 			VALUES ($1, $2, $3)
 			RETURNING id;`
 
 	var id uuid.UUID
-	err := p.pool.QueryRow(ctx, sql, code, name, isActive).Scan(&id)
+	err := r.pool.QueryRow(ctx, sql, code, name, isActive).Scan(&id)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors2.As(err, &pgErr) &&
@@ -51,13 +51,13 @@ func (p *paymentProviderRepository) Create(ctx context.Context, code string, nam
 	return id, nil
 }
 
-func (p *paymentProviderRepository) Get(ctx context.Context, code string) (PaymentProvider, error) {
+func (r *paymentProviderRepository) Get(ctx context.Context, code string) (PaymentProvider, error) {
 	sql := `SELECT id, code, name, is_active, created_at, updated_at
 			FROM payment_providers
 			WHERE code = $1;`
 
 	var pp PaymentProvider
-	err := p.pool.QueryRow(ctx, sql, code).Scan(
+	err := r.pool.QueryRow(ctx, sql, code).Scan(
 		&pp.ID,
 		&pp.Code,
 		&pp.Name,
@@ -76,12 +76,12 @@ func (p *paymentProviderRepository) Get(ctx context.Context, code string) (Payme
 	return pp, nil
 }
 
-func (p *paymentProviderRepository) ChangeName(ctx context.Context, code string, newName string) error {
+func (r *paymentProviderRepository) ChangeName(ctx context.Context, code string, newName string) error {
 	sql := `UPDATE payment_providers
 			SET name = $1, updated_at = now()
 			WHERE code = $2;`
 
-	tag, err := p.pool.Exec(ctx, sql, newName, code)
+	tag, err := r.pool.Exec(ctx, sql, newName, code)
 	if err != nil {
 		return fmt.Errorf("change payment provider name: %w", err)
 	}
@@ -92,12 +92,12 @@ func (p *paymentProviderRepository) ChangeName(ctx context.Context, code string,
 	return nil
 }
 
-func (p *paymentProviderRepository) ChangeActive(ctx context.Context, code string, isActive bool) error {
+func (r *paymentProviderRepository) ChangeActive(ctx context.Context, code string, isActive bool) error {
 	sql := `UPDATE payment_providers
 			SET is_active = $1, updated_at = now()
 			WHERE code = $2;`
 
-	tag, err := p.pool.Exec(ctx, sql, isActive, code)
+	tag, err := r.pool.Exec(ctx, sql, isActive, code)
 	if err != nil {
 		return fmt.Errorf("change payment provider active status: %w", err)
 	}
@@ -108,11 +108,11 @@ func (p *paymentProviderRepository) ChangeActive(ctx context.Context, code strin
 	return nil
 }
 
-func (p *paymentProviderRepository) Delete(ctx context.Context, code string) error {
+func (r *paymentProviderRepository) Delete(ctx context.Context, code string) error {
 	sql := `DELETE FROM payment_providers
 			WHERE code = $1;`
 
-	tag, err := p.pool.Exec(ctx, sql, &code)
+	tag, err := r.pool.Exec(ctx, sql, &code)
 	if err != nil {
 		return fmt.Errorf("delete payment provider: %w", err)
 	}

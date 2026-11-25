@@ -19,18 +19,18 @@ type paymentProviderService struct {
 	repository payment_provider.PaymentProviderRepository
 }
 
-func NewPaymentProviderService(repository payment_provider.PaymentProviderRepository) PaymentProviderService {
+func NewService(repository payment_provider.PaymentProviderRepository) PaymentProviderService {
 	return &paymentProviderService{
 		repository: repository,
 	}
 }
 
-func (p paymentProviderService) Create(ctx context.Context, code string, name string, isActive bool) (uuid.UUID, error) {
-	return p.repository.Create(ctx, code, name, isActive)
+func (s *paymentProviderService) Create(ctx context.Context, code string, name string, isActive bool) (uuid.UUID, error) {
+	return s.repository.Create(ctx, code, name, isActive)
 }
 
-func (p paymentProviderService) Get(ctx context.Context, code string) (PaymentProvider, error) {
-	dbModel, err := p.Get(ctx, code)
+func (s *paymentProviderService) Get(ctx context.Context, code string) (PaymentProvider, error) {
+	dbModel, err := s.Get(ctx, code)
 	if err != nil {
 		return PaymentProvider{}, err
 	}
@@ -45,14 +45,14 @@ func (p paymentProviderService) Get(ctx context.Context, code string) (PaymentPr
 	}, nil
 }
 
-func (p paymentProviderService) ChangeName(ctx context.Context, code string, newName string) error {
-	return p.repository.ChangeName(ctx, code, newName)
+func (s *paymentProviderService) ChangeName(ctx context.Context, code string, newName string) error {
+	return s.repository.ChangeName(ctx, code, newName)
 }
 
-func (p paymentProviderService) ChangeActive(ctx context.Context, code string, isActive bool) error {
-	return p.repository.ChangeActive(ctx, code, isActive)
+func (s *paymentProviderService) ChangeActive(ctx context.Context, code string, isActive bool) error {
+	return s.repository.ChangeActive(ctx, code, isActive)
 }
 
-func (p paymentProviderService) Delete(ctx context.Context, code string) error {
-	return p.repository.Delete(ctx, code)
+func (s *paymentProviderService) Delete(ctx context.Context, code string) error {
+	return s.repository.Delete(ctx, code)
 }
