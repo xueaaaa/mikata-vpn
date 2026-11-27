@@ -18,6 +18,7 @@ func NewRouter(
 			r.Get("/", user.Get)
 			r.Patch("/username", user.ChangeUsername)
 			r.Patch("/block", user.Block)
+			r.Delete("/", user.Delete)
 		})
 
 		r.Route("/payment-provider", func(r chi.Router) {
@@ -25,6 +26,7 @@ func NewRouter(
 			r.Get("/", pp.Get)
 			r.Patch("/name", pp.ChangeName)
 			r.Patch("/active", pp.ChangeActive)
+			r.Delete("/", pp.Delete)
 		})
 	})
 

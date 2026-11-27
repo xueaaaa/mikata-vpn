@@ -25,3 +25,7 @@ type ChangeActivePaymentProviderRequestDTO struct {
 	Code     string `json:"code"`
 	IsActive bool   `json:"is_active"`
 }
+
+type DeletePaymentProviderDTO struct {
+	Code string `json:"code"`
+}

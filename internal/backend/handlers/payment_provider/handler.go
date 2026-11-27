@@ -17,6 +17,7 @@ type PaymentProviderHandler interface {
 	Get(w http.ResponseWriter, r *http.Request)
 	ChangeName(w http.ResponseWriter, r *http.Request)
 	ChangeActive(w http.ResponseWriter, r *http.Request)
+	Delete(w http.ResponseWriter, r *http.Request)
 }
 
 type paymentProviderHandler struct {
@@ -154,6 +155,39 @@ func (h *paymentProviderHandler) ChangeActive(w http.ResponseWriter, r *http.Req
 	}
 
 	err = h.service.ChangeActive(r.Context(), dto.Code, dto.IsActive)
+	if err != nil {
+		switch {
+		case errors2.Is(err, errors.ErrPaymentProviderNotFound):
+			util.WriteError(w, http.StatusNotFound, err.Error())
+		default:
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, errors.ErrInternalServerError.Error())
+		}
+		return
+	}
+
+	util.WriteResponse(w, http.StatusNoContent, nil)
+}
+
+func (h *paymentProviderHandler) Delete(w http.ResponseWriter, r *http.Request) {
+	defer r.Body.Close()
+
+	data, err := io.ReadAll(r.Body)
+	if err != nil {
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	var dto DeletePaymentProviderDTO
+	err = json.Unmarshal(data, &dto)
+	if err != nil {
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	err = h.service.Delete(r.Context(), dto.Code)
 	if err != nil {
 		switch {
 		case errors2.Is(err, errors.ErrPaymentProviderNotFound):
