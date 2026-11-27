@@ -30,7 +30,7 @@ func (s *paymentProviderService) Create(ctx context.Context, code string, name s
 }
 
 func (s *paymentProviderService) Get(ctx context.Context, code string) (PaymentProvider, error) {
-	dbModel, err := s.Get(ctx, code)
+	dbModel, err := s.repository.Get(ctx, code)
 	if err != nil {
 		return PaymentProvider{}, err
 	}

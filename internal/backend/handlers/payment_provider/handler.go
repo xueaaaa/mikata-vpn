@@ -14,6 +14,7 @@ import (
 
 type PaymentProviderHandler interface {
 	Create(w http.ResponseWriter, r *http.Request)
+	Get(w http.ResponseWriter, r *http.Request)
 }
 
 type paymentProviderHandler struct {
@@ -64,4 +65,37 @@ func (h *paymentProviderHandler) Create(w http.ResponseWriter, r *http.Request) 
 	util.WriteResponse(w, http.StatusCreated, CreatePaymentProviderResponseDTO{
 		ID: id,
 	})
+}
+
+func (h *paymentProviderHandler) Get(w http.ResponseWriter, r *http.Request) {
+	defer r.Body.Close()
+
+	data, err := io.ReadAll(r.Body)
+	if err != nil {
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	var dto GetPaymentProviderRequestDTO
+	err = json.Unmarshal(data, &dto)
+	if err != nil {
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	pp, err := h.service.Get(r.Context(), dto.Code)
+	if err != nil {
+		switch {
+		case errors2.Is(err, errors.ErrPaymentProviderNotFound):
+			util.WriteError(w, http.StatusNotFound, err.Error())
+		default:
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, errors.ErrInternalServerError.Error())
+			return
+		}
+	}
+
+	util.WriteResponse(w, http.StatusOK, pp)
 }

@@ -11,3 +11,7 @@ type CreatePaymentProviderRequestDTO struct {
 type CreatePaymentProviderResponseDTO struct {
 	ID uuid.UUID `json:"id"`
 }
+
+type GetPaymentProviderRequestDTO struct {
+	Code string `json:"code"`
+}
