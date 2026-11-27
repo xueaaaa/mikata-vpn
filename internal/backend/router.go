@@ -23,6 +23,8 @@ func NewRouter(
 		r.Route("/payment-provider", func(r chi.Router) {
 			r.Post("/", pp.Create)
 			r.Get("/", pp.Get)
+			r.Patch("/name", pp.ChangeName)
+			r.Patch("/active", pp.ChangeActive)
 		})
 	})
 

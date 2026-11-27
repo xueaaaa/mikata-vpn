@@ -15,3 +15,13 @@ type CreatePaymentProviderResponseDTO struct {
 type GetPaymentProviderRequestDTO struct {
 	Code string `json:"code"`
 }
+
+type ChangeNamePaymentProviderRequestDTO struct {
+	Code    string `json:"code"`
+	NewName string `json:"new_name"`
+}
+
+type ChangeActivePaymentProviderRequestDTO struct {
+	Code     string `json:"code"`
+	IsActive bool   `json:"is_active"`
+}
