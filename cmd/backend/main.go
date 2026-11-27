@@ -35,7 +35,7 @@ func main() {
 		return
 	}
 
-	vldtor := validator.New()
+	vldtor := validator.New(validator.WithRequiredStructEnabled())
 
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
 		Level: slog.LevelInfo,

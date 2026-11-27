@@ -12,11 +12,15 @@ import (
 	"time"
 	"uuid"
 
+	"github.com/go-playground/validator/v10"
 	"github.com/xueaaaa/mikata-vpn/internal/errors"
 	"github.com/xueaaaa/mikata-vpn/internal/service/user"
 )
 
-type userServiceMock struct{}
+type userServiceMock struct {
+	boolCalled bool
+	boolValue  bool
+}
 
 func (s *userServiceMock) Create(_ context.Context, telegramID int64, _ *string) (uuid.UUID, error) {
 	if telegramID == 67 {
@@ -49,6 +53,18 @@ func (s *userServiceMock) ChangeUsername(_ context.Context, telegramID int64, ne
 }
 
 func (s *userServiceMock) Block(_ context.Context, telegramID int64, blocked bool) error {
+	s.boolCalled = true
+	s.boolValue = blocked
+	if telegramID == 67 {
+		return errors.ErrUserNotFound
+	}
+	if telegramID == 68 {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+
+func (s *userServiceMock) Delete(ctx context.Context, telegramID int64) error {
 	if telegramID == 67 {
 		return errors.ErrUserNotFound
 	}
@@ -63,7 +79,8 @@ func setupHandler(t *testing.T) (*userServiceMock, UserHandler) {
 
 	mock := &userServiceMock{}
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	handler := NewHandler(mock, logger)
+	vldtr := validator.New(validator.WithRequiredStructEnabled())
+	handler := NewHandler(mock, vldtr, logger)
 
 	return mock, handler
 }
@@ -612,5 +629,49 @@ func TestUserHandler_Create_WithoutUsername(t *testing.T) {
 	}
 	if gotResp.ID != uuid.Max() {
 		t.Errorf("expected ID %v, got %v", uuid.Max(), gotResp.ID)
+	}
+}
+
+func TestUserHandler_Block_BoolValidation(t *testing.T) {
+	cases := []struct {
+		name   string
+		body   string
+		status int
+		called bool
+		value  bool
+	}{
+		{"true", `{"telegram_id":10,"blocked":true}`, http.StatusNoContent, true, true},
+		{"false", `{"telegram_id":10,"blocked":false}`, http.StatusNoContent, true, false},
+		{"missing", `{"telegram_id":10}`, http.StatusBadRequest, false, false},
+		{"null", `{"telegram_id":10,"blocked":null}`, http.StatusBadRequest, false, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			mock, handler := setupHandler(t)
+			r := httptest.NewRequest(http.MethodPatch, "/api/user/block", strings.NewReader(tc.body))
+			w := httptest.NewRecorder()
+			handler.Block(w, r)
+			if w.Code != tc.status {
+				t.Errorf("expected %d status code, got %d; body: %s", tc.status, w.Code, w.Body.String())
+			}
+			if mock.boolCalled != tc.called {
+				t.Errorf("expected service called=%v, got %v", tc.called, mock.boolCalled)
+			}
+			if tc.called && mock.boolValue != tc.value {
+				t.Errorf("expected bool %v, got %v", tc.value, mock.boolValue)
+			}
+			if tc.status == http.StatusBadRequest {
+				var got errors.ErrorResponse
+				if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+					t.Fatalf("decode response: %v", err)
+				}
+				if got.Timestamp.IsZero() {
+					t.Error("error timestamp is missing")
+				}
+				if !strings.Contains(got.Message, "Blocked") || !strings.Contains(got.Message, "required") {
+					t.Errorf("unexpected validation message: %q", got.Message)
+				}
+			}
+		})
 	}
 }

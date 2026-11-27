@@ -45,6 +45,10 @@ func (r *userRepositoryMock) Block(_ context.Context, _ int64, _ bool) error {
 	return nil
 }
 
+func (r *userRepositoryMock) Delete(_ context.Context, _ int64) error {
+	return nil
+}
+
 func TestUserService_Get(t *testing.T) {
 	service := NewService(&userRepositoryMock{})
 	got, err := service.Get(context.Background(), 10)

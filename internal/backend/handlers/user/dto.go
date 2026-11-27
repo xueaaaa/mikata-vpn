@@ -22,7 +22,7 @@ type ChangeUsernameRequestDTO struct {
 
 type BlockRequestDTO struct {
 	TelegramID int64 `json:"telegram_id" validate:"required,gt=0"`
-	Blocked    bool  `json:"blocked" validate:"required,min=5,max=32"`
+	Blocked    *bool `json:"blocked" validate:"required"`
 }
 
 type DeleteUserRequestDTO struct {

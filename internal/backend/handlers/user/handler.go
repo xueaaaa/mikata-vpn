@@ -214,7 +214,7 @@ func (h *userHandler) Block(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = h.service.Block(r.Context(), dto.TelegramID, dto.Blocked)
+	err = h.service.Block(r.Context(), dto.TelegramID, *dto.Blocked)
 	if err != nil {
 		switch {
 		case errors2.Is(err, errors.ErrUserNotFound):

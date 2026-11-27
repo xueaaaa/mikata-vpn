@@ -214,7 +214,7 @@ func (h *paymentProviderHandler) ChangeActive(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	err = h.service.ChangeActive(r.Context(), dto.Code, dto.IsActive)
+	err = h.service.ChangeActive(r.Context(), dto.Code, *dto.IsActive)
 	if err != nil {
 		switch {
 		case errors2.Is(err, errors.ErrPaymentProviderNotFound):
