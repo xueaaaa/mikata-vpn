@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/go-playground/validator/v10"
 	"github.com/xueaaaa/mikata-vpn/internal/backend"
 	payment_provider3 "github.com/xueaaaa/mikata-vpn/internal/backend/handlers/payment_provider"
 	user3 "github.com/xueaaaa/mikata-vpn/internal/backend/handlers/user"
@@ -34,6 +35,8 @@ func main() {
 		return
 	}
 
+	vldtor := validator.New()
+
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
 		Level: slog.LevelInfo,
 	}))
@@ -44,8 +47,8 @@ func main() {
 	userService := user2.NewService(userRepo)
 	ppService := payment_provider2.NewService(ppRepo)
 
-	userHandler := user3.NewHandler(userService, logger)
-	ppHandler := payment_provider3.NewHandler(ppService, logger)
+	userHandler := user3.NewHandler(userService, vldtor, logger)
+	ppHandler := payment_provider3.NewHandler(ppService, vldtor, logger)
 
 	server := backend.NewServer(
 		cfg.Server.Addr,

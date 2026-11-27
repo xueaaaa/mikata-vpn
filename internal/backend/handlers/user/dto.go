@@ -4,7 +4,7 @@ import "uuid"
 
 type CreateUserRequestDTO struct {
 	TelegramID int64   `json:"telegram_id" validate:"required,gt=0"`
-	Username   *string `json:"username" validate:"min=5,max=32"`
+	Username   *string `json:"username" validate:"omitempty,min=5,max=32"`
 }
 
 type CreateUserResponseDTO struct {
