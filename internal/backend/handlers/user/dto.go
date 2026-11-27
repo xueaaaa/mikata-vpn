@@ -3,8 +3,8 @@ package user
 import "uuid"
 
 type CreateUserRequestDTO struct {
-	TelegramID int64   `json:"telegram_id"`
-	Username   *string `json:"username"`
+	TelegramID int64   `json:"telegram_id" validate:"required,gt=0"`
+	Username   *string `json:"username" validate:"min=5,max=32"`
 }
 
 type CreateUserResponseDTO struct {
@@ -12,19 +12,19 @@ type CreateUserResponseDTO struct {
 }
 
 type GetUserRequestDTO struct {
-	TelegramID int64 `json:"telegram_id"`
+	TelegramID int64 `json:"telegram_id" validate:"required,gt=0"`
 }
 
 type ChangeUsernameRequestDTO struct {
-	TelegramID  int64  `json:"telegram_id"`
-	NewUsername string `json:"new_username"`
+	TelegramID  int64  `json:"telegram_id" validate:"required,gt=0"`
+	NewUsername string `json:"new_username" validate:"required,min=5,max=32"`
 }
 
 type BlockRequestDTO struct {
-	TelegramID int64 `json:"telegram_id"`
-	Blocked    bool  `json:"blocked"`
+	TelegramID int64 `json:"telegram_id" validate:"required,gt=0"`
+	Blocked    bool  `json:"blocked" validate:"required,min=5,max=32"`
 }
 
 type DeleteUserRequestDTO struct {
-	TelegramID int64 `json:"telegram_id"`
+	TelegramID int64 `json:"telegram_id" validate:"required,gt=0"`
 }

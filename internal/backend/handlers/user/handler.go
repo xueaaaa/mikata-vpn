@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/go-playground/validator/v10"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/util"
 	"github.com/xueaaaa/mikata-vpn/internal/errors"
 	"github.com/xueaaaa/mikata-vpn/internal/service/user"
@@ -21,14 +22,20 @@ type UserHandler interface {
 }
 
 type userHandler struct {
-	service user.UserService
-	logger  *slog.Logger
+	service   user.UserService
+	validator *validator.Validate
+	logger    *slog.Logger
 }
 
-func NewHandler(service user.UserService, logger *slog.Logger) UserHandler {
+func NewHandler(
+	service user.UserService,
+	validator *validator.Validate,
+	logger *slog.Logger,
+) UserHandler {
 	return &userHandler{
-		service: service,
-		logger:  logger,
+		service:   service,
+		validator: validator,
+		logger:    logger,
 	}
 }
 
@@ -47,6 +54,20 @@ func (h *userHandler) Create(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		h.logger.Error(err.Error())
 		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	err = h.validator.StructCtx(r.Context(), dto)
+	if err != nil {
+		valErr := util.CompileValidationError(err)
+		switch {
+		case errors2.Is(valErr, errors.ErrInternalServerError):
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, valErr.Error())
+		default:
+			util.WriteError(w, http.StatusBadRequest, valErr.Error())
+		}
+
 		return
 	}
 
@@ -85,6 +106,20 @@ func (h *userHandler) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	err = h.validator.StructCtx(r.Context(), dto)
+	if err != nil {
+		valErr := util.CompileValidationError(err)
+		switch {
+		case errors2.Is(valErr, errors.ErrInternalServerError):
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, valErr.Error())
+		default:
+			util.WriteError(w, http.StatusBadRequest, valErr.Error())
+		}
+
+		return
+	}
+
 	user, err := h.service.Get(r.Context(), dto.TelegramID)
 	if err != nil {
 		switch {
@@ -115,6 +150,20 @@ func (h *userHandler) ChangeUsername(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		h.logger.Error(err.Error())
 		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	err = h.validator.StructCtx(r.Context(), dto)
+	if err != nil {
+		valErr := util.CompileValidationError(err)
+		switch {
+		case errors2.Is(valErr, errors.ErrInternalServerError):
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, valErr.Error())
+		default:
+			util.WriteError(w, http.StatusBadRequest, valErr.Error())
+		}
+
 		return
 	}
 
@@ -151,6 +200,20 @@ func (h *userHandler) Block(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	err = h.validator.StructCtx(r.Context(), dto)
+	if err != nil {
+		valErr := util.CompileValidationError(err)
+		switch {
+		case errors2.Is(valErr, errors.ErrInternalServerError):
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, valErr.Error())
+		default:
+			util.WriteError(w, http.StatusBadRequest, valErr.Error())
+		}
+
+		return
+	}
+
 	err = h.service.Block(r.Context(), dto.TelegramID, dto.Blocked)
 	if err != nil {
 		switch {
@@ -181,6 +244,20 @@ func (h *userHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		h.logger.Error(err.Error())
 		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	err = h.validator.StructCtx(r.Context(), dto)
+	if err != nil {
+		valErr := util.CompileValidationError(err)
+		switch {
+		case errors2.Is(valErr, errors.ErrInternalServerError):
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, valErr.Error())
+		default:
+			util.WriteError(w, http.StatusBadRequest, valErr.Error())
+		}
+
 		return
 	}
 

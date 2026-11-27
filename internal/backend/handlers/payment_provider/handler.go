@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/go-playground/validator/v10"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/util"
 	"github.com/xueaaaa/mikata-vpn/internal/errors"
 	"github.com/xueaaaa/mikata-vpn/internal/service/payment_provider"
@@ -21,17 +22,20 @@ type PaymentProviderHandler interface {
 }
 
 type paymentProviderHandler struct {
-	service payment_provider.PaymentProviderService
-	logger  *slog.Logger
+	service   payment_provider.PaymentProviderService
+	validator *validator.Validate
+	logger    *slog.Logger
 }
 
 func NewHandler(
 	service payment_provider.PaymentProviderService,
+	validator *validator.Validate,
 	logger *slog.Logger,
 ) PaymentProviderHandler {
 	return &paymentProviderHandler{
-		service: service,
-		logger:  logger,
+		service:   service,
+		validator: validator,
+		logger:    logger,
 	}
 }
 
@@ -50,6 +54,20 @@ func (h *paymentProviderHandler) Create(w http.ResponseWriter, r *http.Request) 
 	if err != nil {
 		h.logger.Error(err.Error())
 		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	err = h.validator.StructCtx(r.Context(), dto)
+	if err != nil {
+		valErr := util.CompileValidationError(err)
+		switch {
+		case errors2.Is(valErr, errors.ErrInternalServerError):
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, valErr.Error())
+		default:
+			util.WriteError(w, http.StatusBadRequest, valErr.Error())
+		}
+
 		return
 	}
 
@@ -88,6 +106,20 @@ func (h *paymentProviderHandler) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	err = h.validator.StructCtx(r.Context(), dto)
+	if err != nil {
+		valErr := util.CompileValidationError(err)
+		switch {
+		case errors2.Is(valErr, errors.ErrInternalServerError):
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, valErr.Error())
+		default:
+			util.WriteError(w, http.StatusBadRequest, valErr.Error())
+		}
+
+		return
+	}
+
 	pp, err := h.service.Get(r.Context(), dto.Code)
 	if err != nil {
 		switch {
@@ -118,6 +150,20 @@ func (h *paymentProviderHandler) ChangeName(w http.ResponseWriter, r *http.Reque
 	if err != nil {
 		h.logger.Error(err.Error())
 		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	err = h.validator.StructCtx(r.Context(), dto)
+	if err != nil {
+		valErr := util.CompileValidationError(err)
+		switch {
+		case errors2.Is(valErr, errors.ErrInternalServerError):
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, valErr.Error())
+		default:
+			util.WriteError(w, http.StatusBadRequest, valErr.Error())
+		}
+
 		return
 	}
 
@@ -154,6 +200,20 @@ func (h *paymentProviderHandler) ChangeActive(w http.ResponseWriter, r *http.Req
 		return
 	}
 
+	err = h.validator.StructCtx(r.Context(), dto)
+	if err != nil {
+		valErr := util.CompileValidationError(err)
+		switch {
+		case errors2.Is(valErr, errors.ErrInternalServerError):
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, valErr.Error())
+		default:
+			util.WriteError(w, http.StatusBadRequest, valErr.Error())
+		}
+
+		return
+	}
+
 	err = h.service.ChangeActive(r.Context(), dto.Code, dto.IsActive)
 	if err != nil {
 		switch {
@@ -184,6 +244,20 @@ func (h *paymentProviderHandler) Delete(w http.ResponseWriter, r *http.Request) 
 	if err != nil {
 		h.logger.Error(err.Error())
 		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	err = h.validator.StructCtx(r.Context(), dto)
+	if err != nil {
+		valErr := util.CompileValidationError(err)
+		switch {
+		case errors2.Is(valErr, errors.ErrInternalServerError):
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, valErr.Error())
+		default:
+			util.WriteError(w, http.StatusBadRequest, valErr.Error())
+		}
+
 		return
 	}
 
