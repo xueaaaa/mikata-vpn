@@ -155,6 +155,20 @@ func (h *paymentMethodHandler) ChangeName(w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	err = h.validator.StructCtx(r.Context(), dto)
+	if err != nil {
+		valErr := util.CompileValidationError(err)
+		switch {
+		case errors2.Is(valErr, errors.ErrInternalServerError):
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, valErr.Error())
+		default:
+			util.WriteError(w, http.StatusBadRequest, valErr.Error())
+		}
+
+		return
+	}
+
 	err = h.service.ChangeName(r.Context(), dto.ID, dto.NewName)
 	if err != nil {
 		switch {
@@ -188,7 +202,21 @@ func (h *paymentMethodHandler) ChangeActive(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	err = h.service.ChangeActive(r.Context(), dto.ID, dto.IsActive)
+	err = h.validator.StructCtx(r.Context(), dto)
+	if err != nil {
+		valErr := util.CompileValidationError(err)
+		switch {
+		case errors2.Is(valErr, errors.ErrInternalServerError):
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, valErr.Error())
+		default:
+			util.WriteError(w, http.StatusBadRequest, valErr.Error())
+		}
+
+		return
+	}
+
+	err = h.service.ChangeActive(r.Context(), dto.ID, *dto.IsActive)
 	if err != nil {
 		switch {
 		case errors2.Is(err, errors.ErrPaymentMethodNotFound):
@@ -218,6 +246,20 @@ func (h *paymentMethodHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		h.logger.Error(err.Error())
 		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	err = h.validator.StructCtx(r.Context(), dto)
+	if err != nil {
+		valErr := util.CompileValidationError(err)
+		switch {
+		case errors2.Is(valErr, errors.ErrInternalServerError):
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, valErr.Error())
+		default:
+			util.WriteError(w, http.StatusBadRequest, valErr.Error())
+		}
+
 		return
 	}
 

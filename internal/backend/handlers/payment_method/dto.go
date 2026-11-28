@@ -24,7 +24,7 @@ type ChangeNamePaymentMethodRequestDTO struct {
 
 type ChangeActivePaymentMethodRequestDTO struct {
 	ID       uuid.UUID `json:"id" validate:"required"`
-	IsActive bool      `json:"is_active" validate:"required"`
+	IsActive *bool     `json:"is_active" validate:"required"`
 }
 
 type DeletePaymentMethodRequestDTO struct {
