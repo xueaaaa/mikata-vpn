@@ -8,7 +8,7 @@ import (
 )
 
 type PaymentMethodService interface {
-	Create(ctx context.Context, providerID uuid.UUID, code string, name string) (uuid.UUID, error)
+	Create(ctx context.Context, providerID uuid.UUID, code string, name string, isActive bool) (uuid.UUID, error)
 	Get(ctx context.Context, ID uuid.UUID) (PaymentMethod, error)
 	ChangeName(ctx context.Context, ID uuid.UUID, newName string) error
 	ChangeActive(ctx context.Context, ID uuid.UUID, isActive bool) error
@@ -25,8 +25,8 @@ func NewService(repository payment_method.PaymentMethodRepository) PaymentMethod
 	}
 }
 
-func (s *paymentMethodService) Create(ctx context.Context, providerID uuid.UUID, code string, name string) (uuid.UUID, error) {
-	return s.repository.Create(ctx, providerID, code, name)
+func (s *paymentMethodService) Create(ctx context.Context, providerID uuid.UUID, code string, name string, isActive bool) (uuid.UUID, error) {
+	return s.repository.Create(ctx, providerID, code, name, isActive)
 }
 
 func (s *paymentMethodService) Get(ctx context.Context, ID uuid.UUID) (PaymentMethod, error) {

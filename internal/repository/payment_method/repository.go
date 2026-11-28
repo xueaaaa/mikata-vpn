@@ -13,7 +13,7 @@ import (
 )
 
 type PaymentMethodRepository interface {
-	Create(ctx context.Context, providerID uuid.UUID, code string, name string) (uuid.UUID, error)
+	Create(ctx context.Context, providerID uuid.UUID, code string, name string, isActive bool) (uuid.UUID, error)
 	Get(ctx context.Context, ID uuid.UUID) (PaymentMethod, error)
 	ChangeName(ctx context.Context, ID uuid.UUID, newName string) error
 	ChangeActive(ctx context.Context, ID uuid.UUID, isActive bool) error
@@ -30,13 +30,13 @@ func NewRepository(pool *pgxpool.Pool) PaymentMethodRepository {
 	}
 }
 
-func (r *paymentMethodRepository) Create(ctx context.Context, providerID uuid.UUID, code string, name string) (uuid.UUID, error) {
-	sql := `INSERT INTO payment_methods (provider_id, code, name)
-			VALUES ($1, $2, $3)
+func (r *paymentMethodRepository) Create(ctx context.Context, providerID uuid.UUID, code string, name string, isActive bool) (uuid.UUID, error) {
+	sql := `INSERT INTO payment_methods (provider_id, code, name, is_active)
+			VALUES ($1, $2, $3, $4)
 			RETURNING id;`
 
 	var id uuid.UUID
-	err := r.pool.QueryRow(ctx, sql, providerID, code, name).Scan(&id)
+	err := r.pool.QueryRow(ctx, sql, providerID, code, name, isActive).Scan(&id)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors2.As(err, &pgErr) &&
