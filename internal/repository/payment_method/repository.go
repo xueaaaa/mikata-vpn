@@ -14,10 +14,10 @@ import (
 
 type PaymentMethodRepository interface {
 	Create(ctx context.Context, providerID uuid.UUID, code string, name string) (uuid.UUID, error)
-	Get(ctx context.Context, providerID uuid.UUID) (PaymentMethod, error)
-	ChangeName(ctx context.Context, providerID uuid.UUID, newName string) error
-	ChangeActive(ctx context.Context, providerID uuid.UUID, isActive bool) error
-	Delete(ctx context.Context, providerID uuid.UUID) error
+	Get(ctx context.Context, ID uuid.UUID) (PaymentMethod, error)
+	ChangeName(ctx context.Context, ID uuid.UUID, newName string) error
+	ChangeActive(ctx context.Context, ID uuid.UUID, isActive bool) error
+	Delete(ctx context.Context, id uuid.UUID) error
 }
 
 type paymentMethodRepository struct {
@@ -60,7 +60,7 @@ func (r *paymentMethodRepository) Create(ctx context.Context, providerID uuid.UU
 func (r *paymentMethodRepository) Get(ctx context.Context, providerID uuid.UUID) (PaymentMethod, error) {
 	sql := `SELECT (id, provider_id, code, name, is_active, created_at, updated_at)
 			FROM payment_methods
-			WHERE provider_id = $1;`
+			WHERE id = $1;`
 
 	var pm PaymentMethod
 	err := r.pool.QueryRow(ctx, sql, providerID).Scan(
@@ -85,7 +85,7 @@ func (r *paymentMethodRepository) Get(ctx context.Context, providerID uuid.UUID)
 func (r *paymentMethodRepository) ChangeName(ctx context.Context, providerID uuid.UUID, newName string) error {
 	sql := `UPDATE payment_methods
 			SET name = $1, updated_at = now()
-			WHERE provider_id = $2;`
+			WHERE id = $2;`
 
 	tag, err := r.pool.Exec(ctx, sql, newName, providerID)
 	if err != nil {
@@ -101,7 +101,7 @@ func (r *paymentMethodRepository) ChangeName(ctx context.Context, providerID uui
 func (r *paymentMethodRepository) ChangeActive(ctx context.Context, providerID uuid.UUID, isActive bool) error {
 	sql := `UPDATE payment_methods
 			SET is_active = $1, updated_at = now()
-			WHERE provider_id = $2;`
+			WHERE id = $2;`
 
 	tag, err := r.pool.Exec(ctx, sql, isActive, providerID)
 	if err != nil {
@@ -116,7 +116,7 @@ func (r *paymentMethodRepository) ChangeActive(ctx context.Context, providerID u
 
 func (r *paymentMethodRepository) Delete(ctx context.Context, providerID uuid.UUID) error {
 	sql := `DELETE FROM payment_methods
-			WHERE provider_id = $1;`
+			WHERE id = $1;`
 
 	tag, err := r.pool.Exec(ctx, sql, providerID)
 	if err != nil {
