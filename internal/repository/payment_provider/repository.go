@@ -70,7 +70,7 @@ func (r *paymentProviderRepository) Get(ctx context.Context, code string) (Payme
 			return PaymentProvider{}, errors.ErrPaymentProviderNotFound
 		}
 
-		return PaymentProvider{}, err
+		return PaymentProvider{}, fmt.Errorf("get payment provider: %w", err)
 	}
 
 	return pp, nil

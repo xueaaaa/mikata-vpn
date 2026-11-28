@@ -19,4 +19,8 @@ var (
 
 	ErrPaymentProviderNotFound      = errors.New("payment provider not found")
 	ErrPaymentProviderAlreadyExists = errors.New("payment provider already exists")
+
+	ErrPaymentMethodNotFound      = errors.New("payment method not found")
+	ErrPaymentMethodAlreadyExists = errors.New("payment method already exists")
+	ErrLinkingPaymentMethod       = errors.New("payment provider with specified ID does not exist")
 )
