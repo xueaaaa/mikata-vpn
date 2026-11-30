@@ -7,9 +7,9 @@ import (
 
 type AccessLevel int
 
-var (
-	DEFAULT AccessLevel = 0
-	ADMIN   AccessLevel = 1
+const (
+	Default AccessLevel = iota
+	Admin
 )
 
 type User struct {

@@ -56,7 +56,7 @@ func TestUserService_Get(t *testing.T) {
 		t.Fatalf("get user: %v", err)
 	}
 	expectedTime := time.Date(2026, time.January, 1, 12, 0, 0, 0, time.UTC)
-	if got.ID != uuid.Max() || got.TelegramID != 10 || got.AccessLevel != ADMIN ||
+	if got.ID != uuid.Max() || got.TelegramID != 10 || got.AccessLevel != Admin ||
 		!got.Blocked || !got.CreatedAt.Equal(expectedTime) {
 		t.Errorf("unexpected user: %+v", got)
 	}
