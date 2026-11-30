@@ -42,7 +42,7 @@ func (r *paymentMethodRepository) Create(ctx context.Context, providerID uuid.UU
 		if errors2.As(err, &pgErr) &&
 			pgErr.Code == "23503" &&
 			pgErr.ConstraintName == "payment_methods_provider_id_fkey" {
-			return uuid.Nil(), errors.ErrLinkingPaymentMethod
+			return uuid.Nil(), errors.ErrLinkingPaymentProvider
 		}
 
 		if errors2.As(err, &pgErr) &&
@@ -58,7 +58,7 @@ func (r *paymentMethodRepository) Create(ctx context.Context, providerID uuid.UU
 }
 
 func (r *paymentMethodRepository) Get(ctx context.Context, providerID uuid.UUID) (PaymentMethod, error) {
-	sql := `SELECT (id, provider_id, code, name, is_active, created_at, updated_at)
+	sql := `SELECT id, provider_id, code, name, is_active, created_at, updated_at
 			FROM payment_methods
 			WHERE id = $1;`
 

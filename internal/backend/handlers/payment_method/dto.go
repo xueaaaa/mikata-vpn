@@ -4,8 +4,8 @@ import "uuid"
 
 type CreatePaymentMethodRequestDTO struct {
 	ProviderID uuid.UUID `json:"provider_id" validate:"required"`
-	Code       string    `json:"code" validate:"required,min=3"`
-	Name       string    `json:"name" validate:"required"`
+	Code       string    `json:"code" validate:"required,min=3,max=100"`
+	Name       string    `json:"name" validate:"required,max=255"`
 	IsActive   bool      `json:"is_active"`
 }
 

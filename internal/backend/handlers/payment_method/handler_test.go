@@ -40,7 +40,7 @@ func (s *paymentMethodServiceMock) Create(_ context.Context, id uuid.UUID, code 
 		return uuid.Nil(), errors.ErrPaymentMethodAlreadyExists
 	}
 	if code == "linking" {
-		return uuid.Nil(), errors.ErrLinkingPaymentMethod
+		return uuid.Nil(), errors.ErrLinkingPaymentProvider
 	}
 	if code == "internal" {
 		return uuid.Nil(), io.ErrUnexpectedEOF
@@ -594,7 +594,7 @@ func TestPaymentMethodHandler_Create_LinkingPaymentMethod(t *testing.T) {
 	r := httptest.NewRequest(http.MethodPost, "/api/payment-method", strings.NewReader(`{"provider_id":"11111111-1111-4111-8111-111111111111","code":"linking","name":"Bank card"}`))
 	w := httptest.NewRecorder()
 	handler.Create(w, r)
-	assertErrorResponse(t, w, http.StatusNotFound, errors.ErrLinkingPaymentMethod.Error())
+	assertErrorResponse(t, w, http.StatusNotFound, errors.ErrLinkingPaymentProvider.Error())
 }
 
 func TestPaymentMethodHandler_Get_NilID(t *testing.T) {

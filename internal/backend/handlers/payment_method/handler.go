@@ -76,7 +76,7 @@ func (h *paymentMethodHandler) Create(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case errors2.Is(err, errors.ErrPaymentMethodAlreadyExists):
 			util.WriteError(w, http.StatusConflict, err.Error())
-		case errors2.Is(err, errors.ErrLinkingPaymentMethod):
+		case errors2.Is(err, errors.ErrLinkingPaymentProvider):
 			util.WriteError(w, http.StatusNotFound, err.Error())
 		default:
 			h.logger.Error(err.Error())

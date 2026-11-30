@@ -41,7 +41,7 @@ func (r *userRepository) Create(ctx context.Context, telegramId int64, username 
 		var pgErr *pgconn.PgError
 		if errors2.As(err, &pgErr) &&
 			pgErr.Code == "23505" &&
-			pgErr.ConstraintName == "users_telegramid_key" {
+			pgErr.ConstraintName == "users_telegram_id_key" {
 			return uuid.Nil(), errors.ErrUserAlreadyExists
 		}
 

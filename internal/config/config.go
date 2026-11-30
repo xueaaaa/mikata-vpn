@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"os"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -28,12 +29,25 @@ type postgres struct {
 
 func Load() (Config, error) {
 	err := godotenv.Load()
-	if err != nil {
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return Config{}, err
 	}
 
-	var env map[string]string
-	env, err = godotenv.Read()
+	env := make(map[string]string)
+	for _, key := range []string{
+		"SERVER_ADDRESS",
+		"SERVER_READ_HEADER_TIMEOUT",
+		"SERVER_READ_TIMEOUT",
+		"SERVER_WRITE_TIMEOUT",
+		"SERVER_IDLE_TIMEOUT",
+		"POSTGRES_USER",
+		"POSTGRES_PASSWORD",
+		"POSTGRES_DB",
+	} {
+		if value, ok := os.LookupEnv(key); ok && value != "" {
+			env[key] = value
+		}
+	}
 
 	if _, ok := env["SERVER_ADDRESS"]; !ok {
 		return Config{}, errors.New("SERVER_ADDRESS is required")

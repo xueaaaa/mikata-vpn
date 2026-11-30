@@ -35,7 +35,7 @@ func (s *paymentMethodRepositoryMock) Create(_ context.Context, id uuid.UUID, co
 		return uuid.Nil(), domain.ErrPaymentMethodAlreadyExists
 	}
 	if code == "linking" {
-		return uuid.Nil(), domain.ErrLinkingPaymentMethod
+		return uuid.Nil(), domain.ErrLinkingPaymentProvider
 	}
 	if code == "internal" {
 		return uuid.Nil(), io.ErrUnexpectedEOF
@@ -249,8 +249,8 @@ func TestPaymentMethodService_Delete_InternalError(t *testing.T) {
 func TestPaymentMethodService_Create_LinkingPaymentMethod(t *testing.T) {
 	service := NewService(&paymentMethodRepositoryMock{})
 	id, err := service.Create(context.Background(), providerID, "linking", "Bank card", true)
-	if !errors.Is(err, domain.ErrLinkingPaymentMethod) {
-		t.Errorf("expected %v, got %v", domain.ErrLinkingPaymentMethod, err)
+	if !errors.Is(err, domain.ErrLinkingPaymentProvider) {
+		t.Errorf("expected %v, got %v", domain.ErrLinkingPaymentProvider, err)
 	}
 	if id != uuid.Nil() {
 		t.Errorf("unexpected ID: %v", id)
