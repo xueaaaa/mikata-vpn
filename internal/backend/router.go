@@ -4,6 +4,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/payment_method"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/payment_provider"
+	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/user"
 )
 
@@ -11,6 +12,7 @@ func NewRouter(
 	user user.UserHandler,
 	pp payment_provider.PaymentProviderHandler,
 	pm payment_method.PaymentMethodHandler,
+	plan plan.PlanHandler,
 ) chi.Router {
 	r := chi.NewRouter()
 
@@ -37,6 +39,19 @@ func NewRouter(
 			r.Patch("/name", pm.ChangeName)
 			r.Patch("/active", pm.ChangeActive)
 			r.Delete("/", pm.Delete)
+		})
+
+		r.Route("/plan", func(r chi.Router) {
+			r.Post("/", plan.Create)
+			r.Get("/", plan.Get)
+			r.Get("/all", plan.GetAll)
+			r.Patch("/name", plan.ChangeName)
+			r.Patch("/description", plan.ChangeDescription)
+			r.Patch("/devices", plan.ChangeDevicesSupported)
+			r.Patch("/traffic", plan.ChangeTrafficLimit)
+			r.Patch("/duration", plan.ChangeDuration)
+			r.Patch("/active", plan.ChangeActive)
+			r.Delete("/", plan.Delete)
 		})
 	})
 
