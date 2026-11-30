@@ -32,6 +32,7 @@ var (
 
 	ErrPlanPaymentMethodNotFound      = errors.New("plan payment method not found")
 	ErrPlanPaymentMethodAlreadyExists = errors.New("plan payment method already exists")
+	ErrInvalidPrice                   = errors.New("price must be greater than zero")
 	ErrLinkingPlan                    = errors.New("plan with specified ID does not exist")
 	ErrLinkingPaymentMethod           = errors.New("payment method with specified ID does not exist")
 )

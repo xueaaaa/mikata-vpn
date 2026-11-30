@@ -5,6 +5,7 @@ import (
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/payment_method"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/payment_provider"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan"
+	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan_payment_method"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/user"
 )
 
@@ -13,6 +14,7 @@ func NewRouter(
 	pp payment_provider.PaymentProviderHandler,
 	pm payment_method.PaymentMethodHandler,
 	plan plan.PlanHandler,
+	ppm plan_payment_method.PlanPaymentMethodHandler,
 ) chi.Router {
 	r := chi.NewRouter()
 
@@ -52,6 +54,15 @@ func NewRouter(
 			r.Patch("/duration", plan.ChangeDuration)
 			r.Patch("/active", plan.ChangeActive)
 			r.Delete("/", plan.Delete)
+		})
+		r.Route("/plan-payment-method", func(r chi.Router) {
+			r.Post("/", ppm.Create)
+			r.Get("/", ppm.Get)
+			r.Get("/plan", ppm.GetForPlan)
+			r.Patch("/price", ppm.ChangePrice)
+			r.Patch("/currency", ppm.ChangeCurrency)
+			r.Patch("/active", ppm.ChangeActive)
+			r.Delete("/", ppm.Delete)
 		})
 	})
 

@@ -13,16 +13,19 @@ import (
 	payment_method3 "github.com/xueaaaa/mikata-vpn/internal/backend/handlers/payment_method"
 	payment_provider3 "github.com/xueaaaa/mikata-vpn/internal/backend/handlers/payment_provider"
 	plan3 "github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan"
+	plan_payment_method3 "github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan_payment_method"
 	user3 "github.com/xueaaaa/mikata-vpn/internal/backend/handlers/user"
 	"github.com/xueaaaa/mikata-vpn/internal/config"
 	"github.com/xueaaaa/mikata-vpn/internal/repository"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/payment_method"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/payment_provider"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/plan"
+	"github.com/xueaaaa/mikata-vpn/internal/repository/plan_payment_method"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/user"
 	payment_method2 "github.com/xueaaaa/mikata-vpn/internal/service/payment_method"
 	payment_provider2 "github.com/xueaaaa/mikata-vpn/internal/service/payment_provider"
 	plan2 "github.com/xueaaaa/mikata-vpn/internal/service/plan"
+	plan_payment_method2 "github.com/xueaaaa/mikata-vpn/internal/service/plan_payment_method"
 	user2 "github.com/xueaaaa/mikata-vpn/internal/service/user"
 )
 
@@ -51,16 +54,19 @@ func main() {
 	ppRepo := payment_provider.NewRepository(pool)
 	pmRepo := payment_method.NewRepository(pool)
 	planRepo := plan.NewRepository(pool)
+	ppmRepo := plan_payment_method.NewRepository(pool)
 
 	userService := user2.NewService(userRepo)
 	ppService := payment_provider2.NewService(ppRepo)
 	pmService := payment_method2.NewService(pmRepo)
 	planService := plan2.NewService(planRepo)
+	ppmService := plan_payment_method2.NewService(ppmRepo)
 
 	userHandler := user3.NewHandler(userService, vldtor, logger)
 	ppHandler := payment_provider3.NewHandler(ppService, vldtor, logger)
 	pmHandler := payment_method3.NewHandler(pmService, vldtor, logger)
 	planHandler := plan3.NewHandler(planService, vldtor, logger)
+	ppmHandler := plan_payment_method3.NewHandler(ppmService, vldtor, logger)
 
 	server := backend.NewServer(
 		cfg.Server.Addr,
@@ -68,6 +74,7 @@ func main() {
 		ppHandler,
 		pmHandler,
 		planHandler,
+		ppmHandler,
 		cfg.Server.ReadHeaderTimeout,
 		cfg.Server.ReadTimeout,
 		cfg.Server.WriteTimeout,

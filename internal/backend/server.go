@@ -8,6 +8,7 @@ import (
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/payment_method"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/payment_provider"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan"
+	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan_payment_method"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/user"
 )
 
@@ -21,6 +22,7 @@ func NewServer(
 	pp payment_provider.PaymentProviderHandler,
 	pm payment_method.PaymentMethodHandler,
 	plan plan.PlanHandler,
+	ppm plan_payment_method.PlanPaymentMethodHandler,
 	readHeaderTimeout time.Duration,
 	readTimeout time.Duration,
 	writeTimeout time.Duration,
@@ -31,6 +33,7 @@ func NewServer(
 		pp,
 		pm,
 		plan,
+		ppm,
 	)
 
 	return &Server{
