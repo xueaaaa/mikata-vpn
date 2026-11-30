@@ -427,7 +427,7 @@ func (h *planHandler) ChangeActive(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = h.service.ChangeActive(r.Context(), dto.ID, dto.IsActive)
+	err = h.service.ChangeActive(r.Context(), dto.ID, *dto.IsActive)
 	if err != nil {
 		switch {
 		case errors2.Is(err, errors.ErrPlanNotFound):

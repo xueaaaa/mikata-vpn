@@ -16,7 +16,7 @@ type CreatePlanResponseDTO struct {
 }
 
 type GetPlanRequestDTO struct {
-	ID uuid.UUID `json:"id"`
+	ID uuid.UUID `json:"id" validate:"required"`
 }
 
 type ChangeNamePlanRequestDTO struct {
@@ -46,7 +46,7 @@ type ChangeDurationPlanRequestDTO struct {
 
 type ChangeActivePlanRequestDTO struct {
 	ID       uuid.UUID `json:"id" validate:"required"`
-	IsActive bool      `json:"is_active" validate:"required"`
+	IsActive *bool     `json:"is_active" validate:"required"`
 }
 
 type DeletePlanRequestDTO struct {
