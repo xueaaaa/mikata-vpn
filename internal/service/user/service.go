@@ -9,6 +9,7 @@ import (
 
 type UserService interface {
 	Create(ctx context.Context, telegramID int64, username *string) (uuid.UUID, error)
+	CreateAdmin(ctx context.Context, telegramID int64, username *string) (uuid.UUID, error)
 	Get(ctx context.Context, telegramID int64) (User, error)
 	ChangeUsername(ctx context.Context, telegramID int64, newUsername string) error
 	Block(ctx context.Context, telegramID int64, blocked bool) error
@@ -27,6 +28,10 @@ func NewService(repository user.UserRepository) UserService {
 
 func (s *userService) Create(ctx context.Context, telegramID int64, username *string) (uuid.UUID, error) {
 	return s.repository.Create(ctx, telegramID, username)
+}
+
+func (s *userService) CreateAdmin(ctx context.Context, telegramID int64, username *string) (uuid.UUID, error) {
+	return s.repository.CreateAdmin(ctx, telegramID, username)
 }
 
 func (s *userService) Get(ctx context.Context, telegramID int64) (User, error) {

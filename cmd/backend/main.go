@@ -68,9 +68,16 @@ func main() {
 	planHandler := plan3.NewHandler(planService, vldtor, logger)
 	ppmHandler := plan_payment_method3.NewHandler(ppmService, vldtor, logger)
 
+	_, err = userService.CreateAdmin(ctx, cfg.DefaultAdmin.TelegramID, cfg.DefaultAdmin.Username)
+	if err != nil {
+		log.Fatalf("error occurred: %s", err)
+		return
+	}
+
 	server := backend.NewServer(
 		cfg.Server.Addr,
 		userHandler,
+		userService,
 		ppHandler,
 		pmHandler,
 		planHandler,

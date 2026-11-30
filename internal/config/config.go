@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -11,6 +12,7 @@ import (
 type Config struct {
 	Server   server
 	Postgres postgres
+	DefaultAdmin defaultAdmin
 }
 
 type server struct {
@@ -25,6 +27,11 @@ type postgres struct {
 	User     string
 	Password string
 	DB       string
+}
+
+type defaultAdmin struct {
+	TelegramID int64
+	Username *string
 }
 
 func Load() (Config, error) {
@@ -43,6 +50,8 @@ func Load() (Config, error) {
 		"POSTGRES_USER",
 		"POSTGRES_PASSWORD",
 		"POSTGRES_DB",
+		"ADMIN_TELEGRAM_ID",
+		"ADMIN_USERNAME",
 	} {
 		if value, ok := os.LookupEnv(key); ok && value != "" {
 			env[key] = value
@@ -73,6 +82,9 @@ func Load() (Config, error) {
 	if _, ok := env["POSTGRES_DB"]; !ok {
 		return Config{}, errors.New("POSTGRES_DB is required")
 	}
+	if _, ok := env["ADMIN_TELEGRAM_ID"]; !ok {
+		return Config{}, errors.New("ADMIN_TELEGRAM_ID is required")
+	}
 
 	rhTimeout, err := time.ParseDuration(env["SERVER_READ_HEADER_TIMEOUT"])
 	if err != nil {
@@ -94,6 +106,13 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 
+	aTID, err := strconv.ParseInt(env["ADMIN_TELEGRAM_ID"], 10, 64)
+	if err != nil {
+		return Config{}, err
+	}
+
+	aUsername, _ := env["ADMIN_USERNAME"]
+
 	return Config{
 		server{
 			Addr:              env["SERVER_ADDRESS"],
@@ -106,6 +125,10 @@ func Load() (Config, error) {
 			User:     env["POSTGRES_USER"],
 			Password: env["POSTGRES_PASSWORD"],
 			DB:       env["POSTGRES_DB"],
+		},
+		defaultAdmin{
+			TelegramID: aTID,
+			Username: &aUsername,
 		},
 	}, nil
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan_payment_method"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/user"
+	user2 "github.com/xueaaaa/mikata-vpn/internal/service/user"
 )
 
 type Server struct {
@@ -19,6 +20,7 @@ type Server struct {
 func NewServer(
 	addr string,
 	user user.UserHandler,
+	userService user2.UserService,
 	pp payment_provider.PaymentProviderHandler,
 	pm payment_method.PaymentMethodHandler,
 	plan plan.PlanHandler,
@@ -30,6 +32,7 @@ func NewServer(
 ) *Server {
 	router := NewRouter(
 		user,
+		userService,
 		pp,
 		pm,
 		plan,

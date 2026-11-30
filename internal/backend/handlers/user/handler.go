@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/go-playground/validator/v10"
+	"github.com/xueaaaa/mikata-vpn/internal/backend/middleware"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/util"
 	"github.com/xueaaaa/mikata-vpn/internal/errors"
 	"github.com/xueaaaa/mikata-vpn/internal/service/user"
@@ -120,6 +121,12 @@ func (h *userHandler) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	currentUser, _ := middleware.GetUser(r.Context())
+	if dto.TelegramID != currentUser.TelegramID && currentUser.AccessLevel < user.Admin {
+		util.WriteError(w, http.StatusForbidden, errors.ErrForbidden.Error())
+		return
+	}
+
 	user, err := h.service.Get(r.Context(), dto.TelegramID)
 	if err != nil {
 		switch {
@@ -164,6 +171,12 @@ func (h *userHandler) ChangeUsername(w http.ResponseWriter, r *http.Request) {
 			util.WriteError(w, http.StatusBadRequest, valErr.Error())
 		}
 
+		return
+	}
+
+	currentUser, _ := middleware.GetUser(r.Context())
+	if dto.TelegramID != currentUser.TelegramID && currentUser.AccessLevel < user.Admin {
+		util.WriteError(w, http.StatusForbidden, errors.ErrForbidden.Error())
 		return
 	}
 
@@ -214,6 +227,12 @@ func (h *userHandler) Block(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	currentUser, _ := middleware.GetUser(r.Context())
+	if dto.TelegramID == currentUser.TelegramID || currentUser.AccessLevel < user.Admin {
+		util.WriteError(w, http.StatusForbidden, errors.ErrForbidden.Error())
+		return
+	}
+
 	err = h.service.Block(r.Context(), dto.TelegramID, *dto.Blocked)
 	if err != nil {
 		switch {
@@ -258,6 +277,12 @@ func (h *userHandler) Delete(w http.ResponseWriter, r *http.Request) {
 			util.WriteError(w, http.StatusBadRequest, valErr.Error())
 		}
 
+		return
+	}
+
+	currentUser, _ := middleware.GetUser(r.Context())
+	if dto.TelegramID != currentUser.TelegramID && currentUser.AccessLevel < user.Admin {
+		util.WriteError(w, http.StatusForbidden, errors.ErrForbidden.Error())
 		return
 	}
 

@@ -7,10 +7,13 @@ import (
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan_payment_method"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/user"
+	"github.com/xueaaaa/mikata-vpn/internal/backend/middleware"
+	user2 "github.com/xueaaaa/mikata-vpn/internal/service/user"
 )
 
 func NewRouter(
 	user user.UserHandler,
+	userService user2.UserService,
 	pp payment_provider.PaymentProviderHandler,
 	pm payment_method.PaymentMethodHandler,
 	plan plan.PlanHandler,
@@ -21,10 +24,14 @@ func NewRouter(
 	r.Route("/api", func(r chi.Router) {
 		r.Route("/user", func(r chi.Router) {
 			r.Post("/", user.Create)
-			r.Get("/", user.Get)
-			r.Patch("/username", user.ChangeUsername)
-			r.Patch("/block", user.Block)
-			r.Delete("/", user.Delete)
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.Authenticate(userService))
+				r.Get("/", user.Get)
+				r.Patch("/username", user.ChangeUsername)
+				r.Patch("/block", user.Block)
+				r.Delete("/", user.Delete)
+			})
 		})
 
 		r.Route("/payment-provider", func(r chi.Router) {

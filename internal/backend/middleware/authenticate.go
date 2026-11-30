@@ -7,12 +7,12 @@ import (
 	"strconv"
 
 	"github.com/xueaaaa/mikata-vpn/internal/errors"
-	repository "github.com/xueaaaa/mikata-vpn/internal/repository/user"
+	"github.com/xueaaaa/mikata-vpn/internal/service/user"
 )
 
 type userContextKey struct{}
 
-func Authenticate(repo repository.UserRepository) func(handler http.Handler) http.Handler {
+func Authenticate(svc user.UserService) func(handler http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			telegramID, err := strconv.ParseInt(r.Header.Get("X-Telegram-ID"), 10, 64)
@@ -22,7 +22,7 @@ func Authenticate(repo repository.UserRepository) func(handler http.Handler) htt
 				return
 			}
 
-			usr, err := repo.Get(r.Context(), telegramID)
+			usr, err := svc.Get(r.Context(), telegramID)
 			if err != nil {
 				if errors2.Is(err, errors.ErrUserNotFound) {
 					http.Error(w, "", http.StatusUnauthorized)
@@ -38,7 +38,7 @@ func Authenticate(repo repository.UserRepository) func(handler http.Handler) htt
 				return
 			}
 
-			ctx := context.WithValue(r.Context(), userContextKey{}, usr)
+			ctx := context.WithValue(r.Context(), userContextKey{}, &usr)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}

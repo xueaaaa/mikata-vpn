@@ -13,6 +13,7 @@ type ErrorResponse struct {
 var (
 	ErrReadingRequest      = errors.New("error reading request")
 	ErrInternalServerError = errors.New("internal server error")
+	ErrForbidden           = errors.New("you do not have permission to perform this action")
 
 	ErrUserNotFound      = errors.New("user not found")
 	ErrUserAlreadyExists = errors.New("user already exists")
