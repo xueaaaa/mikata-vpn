@@ -35,4 +35,9 @@ var (
 	ErrInvalidPrice                   = errors.New("price must be greater than zero")
 	ErrLinkingPlan                    = errors.New("plan with specified ID does not exist")
 	ErrLinkingPaymentMethod           = errors.New("payment method with specified ID does not exist")
+
+	ErrOrderNotFound      = errors.New("order not found")
+	ErrNegativeOrderPrice = errors.New("order price must be greater than or equal to zero")
+
+	ErrPaymentNotFound = errors.New("payment not found")
 )
