@@ -27,6 +27,7 @@ func NewRouter(
 
 			r.Group(func(r chi.Router) {
 				r.Use(middleware.Authenticate(userService))
+
 				r.Get("/", user.Get)
 				r.Patch("/username", user.ChangeUsername)
 				r.Patch("/block", user.Block)
@@ -35,41 +36,69 @@ func NewRouter(
 		})
 
 		r.Route("/payment-provider", func(r chi.Router) {
-			r.Post("/", pp.Create)
+			r.Use(middleware.Authenticate(userService))
+
 			r.Get("/", pp.Get)
-			r.Patch("/name", pp.ChangeName)
-			r.Patch("/active", pp.ChangeActive)
-			r.Delete("/", pp.Delete)
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.Authorize(user2.Admin))
+
+				r.Post("/", pp.Create)
+				r.Patch("/name", pp.ChangeName)
+				r.Patch("/active", pp.ChangeActive)
+				r.Delete("/", pp.Delete)
+			})
 		})
 
 		r.Route("/payment-method", func(r chi.Router) {
-			r.Post("/", pm.Create)
+			r.Use(middleware.Authenticate(userService))
+
 			r.Get("/", pm.Get)
-			r.Patch("/name", pm.ChangeName)
-			r.Patch("/active", pm.ChangeActive)
-			r.Delete("/", pm.Delete)
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.Authorize(user2.Admin))
+
+				r.Post("/", pm.Create)
+				r.Patch("/name", pm.ChangeName)
+				r.Patch("/active", pm.ChangeActive)
+				r.Delete("/", pm.Delete)
+			})
 		})
 
 		r.Route("/plan", func(r chi.Router) {
-			r.Post("/", plan.Create)
+			r.Use(middleware.Authenticate(userService))
+
 			r.Get("/", plan.Get)
 			r.Get("/all", plan.GetAll)
-			r.Patch("/name", plan.ChangeName)
-			r.Patch("/description", plan.ChangeDescription)
-			r.Patch("/devices", plan.ChangeDevicesSupported)
-			r.Patch("/traffic", plan.ChangeTrafficLimit)
-			r.Patch("/duration", plan.ChangeDuration)
-			r.Patch("/active", plan.ChangeActive)
-			r.Delete("/", plan.Delete)
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.Authorize(user2.Admin))
+
+				r.Post("/", plan.Create)
+				r.Patch("/name", plan.ChangeName)
+				r.Patch("/description", plan.ChangeDescription)
+				r.Patch("/devices", plan.ChangeDevicesSupported)
+				r.Patch("/traffic", plan.ChangeTrafficLimit)
+				r.Patch("/duration", plan.ChangeDuration)
+				r.Patch("/active", plan.ChangeActive)
+				r.Delete("/", plan.Delete)
+			})
 		})
 		r.Route("/plan-payment-method", func(r chi.Router) {
-			r.Post("/", ppm.Create)
+			r.Use(middleware.Authenticate(userService))
+
 			r.Get("/", ppm.Get)
 			r.Get("/plan", ppm.GetForPlan)
-			r.Patch("/price", ppm.ChangePrice)
-			r.Patch("/currency", ppm.ChangeCurrency)
-			r.Patch("/active", ppm.ChangeActive)
-			r.Delete("/", ppm.Delete)
+
+			r.Group(func(r chi.Router) {
+				r.Use(middleware.Authorize(user2.Admin))
+
+				r.Post("/", ppm.Create)
+				r.Patch("/price", ppm.ChangePrice)
+				r.Patch("/currency", ppm.ChangeCurrency)
+				r.Patch("/active", ppm.ChangeActive)
+				r.Delete("/", ppm.Delete)
+			})
 		})
 	})
 
