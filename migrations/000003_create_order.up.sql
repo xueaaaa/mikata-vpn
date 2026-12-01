@@ -4,6 +4,8 @@ CREATE TABLE orders(
         REFERENCES users(id),
     plan_id UUID NOT NULL
         REFERENCES plans(id),
+    payment_method_id UUID NOT NULL
+        REFERENCES payment_methods(id),
     price NUMERIC(20, 6) NOT NULL,
     currency VARCHAR(3) NOT NULL,
     devices_supported INT NOT NULL,
@@ -34,8 +36,6 @@ CREATE TABLE payments(
     id UUID DEFAULT uuidv7() PRIMARY KEY,
     order_id UUID NOT NULL
         REFERENCES orders(id),
-    payment_method_id UUID NOT NULL
-        REFERENCES payment_methods(id),
     external_payment_id VARCHAR(255),
     status INT NOT NULL DEFAULT 0,
     price NUMERIC(20, 6) NOT NULL,

@@ -7,12 +7,14 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 	"uuid"
 
 	"github.com/go-playground/validator/v10"
+	"github.com/xueaaaa/mikata-vpn/internal/backend/middleware"
 	"github.com/xueaaaa/mikata-vpn/internal/errors"
 	"github.com/xueaaaa/mikata-vpn/internal/service/user"
 )
@@ -32,7 +34,16 @@ func (s *userServiceMock) Create(_ context.Context, telegramID int64, _ *string)
 	return uuid.Max(), nil
 }
 
+func (s *userServiceMock) CreateAdmin(ctx context.Context, telegramID int64, username *string) (uuid.UUID, error) {
+	return s.Create(ctx, telegramID, username)
+}
+
+const testAdminTelegramID = 99
+
 func (s *userServiceMock) Get(_ context.Context, telegramID int64) (user.User, error) {
+	if telegramID == testAdminTelegramID {
+		return user.User{TelegramID: telegramID, AccessLevel: user.Admin}, nil
+	}
 	if telegramID == 67 {
 		return user.User{}, errors.ErrUserNotFound
 	}
@@ -83,6 +94,11 @@ func setupHandler(t *testing.T) (*userServiceMock, UserHandler) {
 	handler := NewHandler(mock, vldtr, logger)
 
 	return mock, handler
+}
+
+func serveAuthenticatedUserRequest(mock *userServiceMock, handler http.HandlerFunc, w http.ResponseWriter, r *http.Request) {
+	r.Header.Set("X-Telegram-ID", strconv.FormatInt(testAdminTelegramID, 10))
+	middleware.Authenticate(mock)(handler).ServeHTTP(w, r)
 }
 
 func TestUserHandler_Create(t *testing.T) {
@@ -181,13 +197,13 @@ func TestUserHandler_Create_UserAlreadyExists(t *testing.T) {
 }
 
 func TestUserHandler_Get(t *testing.T) {
-	_, usr := setupHandler(t)
+	mock, usr := setupHandler(t)
 
 	rBody := strings.NewReader(`{"telegram_id":10}`)
 	r := httptest.NewRequest(http.MethodGet, "/api/user", rBody)
 	w := httptest.NewRecorder()
 
-	usr.Get(w, r)
+	serveAuthenticatedUserRequest(mock, usr.Get, w, r)
 
 	if w.Code != http.StatusOK {
 		t.Errorf("expected %d status code, got %d", http.StatusOK, w.Code)
@@ -220,13 +236,13 @@ func TestUserHandler_Get(t *testing.T) {
 }
 
 func TestUserHandler_Get_InvalidJSON(t *testing.T) {
-	_, usr := setupHandler(t)
+	mock, usr := setupHandler(t)
 
 	rBody := strings.NewReader(`{"telegram_id":10,}`)
 	r := httptest.NewRequest(http.MethodGet, "/api/user", rBody)
 	w := httptest.NewRecorder()
 
-	usr.Get(w, r)
+	serveAuthenticatedUserRequest(mock, usr.Get, w, r)
 
 	if w.Code != http.StatusBadRequest {
 		t.Errorf("expected %d status code, got %d", http.StatusBadRequest, w.Code)
@@ -252,13 +268,13 @@ func TestUserHandler_Get_InvalidJSON(t *testing.T) {
 }
 
 func TestUserHandler_Get_UserNotFound(t *testing.T) {
-	_, usr := setupHandler(t)
+	mock, usr := setupHandler(t)
 
 	rBody := strings.NewReader(`{"telegram_id":67}`)
 	r := httptest.NewRequest(http.MethodGet, "/api/user", rBody)
 	w := httptest.NewRecorder()
 
-	usr.Get(w, r)
+	serveAuthenticatedUserRequest(mock, usr.Get, w, r)
 
 	if w.Code != http.StatusNotFound {
 		t.Errorf("expected %d status code, got %d", http.StatusNotFound, w.Code)
@@ -284,13 +300,13 @@ func TestUserHandler_Get_UserNotFound(t *testing.T) {
 }
 
 func TestUserHandler_Get_InternalError(t *testing.T) {
-	_, usr := setupHandler(t)
+	mock, usr := setupHandler(t)
 
 	rBody := strings.NewReader(`{"telegram_id":68}`)
 	r := httptest.NewRequest(http.MethodGet, "/api/user", rBody)
 	w := httptest.NewRecorder()
 
-	usr.Get(w, r)
+	serveAuthenticatedUserRequest(mock, usr.Get, w, r)
 
 	if w.Code != http.StatusInternalServerError {
 		t.Errorf("expected %d status code, got %d", http.StatusInternalServerError, w.Code)
@@ -320,13 +336,13 @@ func TestUserHandler_Get_InternalError(t *testing.T) {
 }
 
 func TestUserHandler_ChangeUsername(t *testing.T) {
-	_, usr := setupHandler(t)
+	mock, usr := setupHandler(t)
 
 	rBody := strings.NewReader(`{"telegram_id":10,"new_username":"alice"}`)
 	r := httptest.NewRequest(http.MethodPatch, "/api/user/username", rBody)
 	w := httptest.NewRecorder()
 
-	usr.ChangeUsername(w, r)
+	serveAuthenticatedUserRequest(mock, usr.ChangeUsername, w, r)
 
 	if w.Code != http.StatusNoContent {
 		t.Errorf("expected %d status code, got %d", http.StatusNoContent, w.Code)
@@ -339,13 +355,13 @@ func TestUserHandler_ChangeUsername(t *testing.T) {
 }
 
 func TestUserHandler_ChangeUsername_InvalidJSON(t *testing.T) {
-	_, usr := setupHandler(t)
+	mock, usr := setupHandler(t)
 
 	rBody := strings.NewReader(`{"telegram_id":10,"new_username":"alice",}`)
 	r := httptest.NewRequest(http.MethodPatch, "/api/user/username", rBody)
 	w := httptest.NewRecorder()
 
-	usr.ChangeUsername(w, r)
+	serveAuthenticatedUserRequest(mock, usr.ChangeUsername, w, r)
 
 	if w.Code != http.StatusBadRequest {
 		t.Errorf("expected %d status code, got %d", http.StatusBadRequest, w.Code)
@@ -371,13 +387,13 @@ func TestUserHandler_ChangeUsername_InvalidJSON(t *testing.T) {
 }
 
 func TestUserHandler_ChangeUsername_UserNotFound(t *testing.T) {
-	_, usr := setupHandler(t)
+	mock, usr := setupHandler(t)
 
 	rBody := strings.NewReader(`{"telegram_id":67,"new_username":"alice"}`)
 	r := httptest.NewRequest(http.MethodPatch, "/api/user/username", rBody)
 	w := httptest.NewRecorder()
 
-	usr.ChangeUsername(w, r)
+	serveAuthenticatedUserRequest(mock, usr.ChangeUsername, w, r)
 
 	if w.Code != http.StatusNotFound {
 		t.Errorf("expected %d status code, got %d", http.StatusNotFound, w.Code)
@@ -403,13 +419,13 @@ func TestUserHandler_ChangeUsername_UserNotFound(t *testing.T) {
 }
 
 func TestUserHandler_ChangeUsername_InternalError(t *testing.T) {
-	_, usr := setupHandler(t)
+	mock, usr := setupHandler(t)
 
 	rBody := strings.NewReader(`{"telegram_id":68,"new_username":"alice"}`)
 	r := httptest.NewRequest(http.MethodPatch, "/api/user/username", rBody)
 	w := httptest.NewRecorder()
 
-	usr.ChangeUsername(w, r)
+	serveAuthenticatedUserRequest(mock, usr.ChangeUsername, w, r)
 
 	if w.Code != http.StatusInternalServerError {
 		t.Errorf("expected %d status code, got %d", http.StatusInternalServerError, w.Code)
@@ -439,13 +455,13 @@ func TestUserHandler_ChangeUsername_InternalError(t *testing.T) {
 }
 
 func TestUserHandler_Block(t *testing.T) {
-	_, usr := setupHandler(t)
+	mock, usr := setupHandler(t)
 
 	rBody := strings.NewReader(`{"telegram_id":10,"blocked":true}`)
 	r := httptest.NewRequest(http.MethodPatch, "/api/user/block", rBody)
 	w := httptest.NewRecorder()
 
-	usr.Block(w, r)
+	serveAuthenticatedUserRequest(mock, usr.Block, w, r)
 
 	if w.Code != http.StatusNoContent {
 		t.Errorf("expected %d status code, got %d", http.StatusNoContent, w.Code)
@@ -458,13 +474,13 @@ func TestUserHandler_Block(t *testing.T) {
 }
 
 func TestUserHandler_Block_InvalidJSON(t *testing.T) {
-	_, usr := setupHandler(t)
+	mock, usr := setupHandler(t)
 
 	rBody := strings.NewReader(`{"telegram_id":10,"blocked":true,}`)
 	r := httptest.NewRequest(http.MethodPatch, "/api/user/block", rBody)
 	w := httptest.NewRecorder()
 
-	usr.Block(w, r)
+	serveAuthenticatedUserRequest(mock, usr.Block, w, r)
 
 	if w.Code != http.StatusBadRequest {
 		t.Errorf("expected %d status code, got %d", http.StatusBadRequest, w.Code)
@@ -490,13 +506,13 @@ func TestUserHandler_Block_InvalidJSON(t *testing.T) {
 }
 
 func TestUserHandler_Block_UserNotFound(t *testing.T) {
-	_, usr := setupHandler(t)
+	mock, usr := setupHandler(t)
 
 	rBody := strings.NewReader(`{"telegram_id":67,"blocked":true}`)
 	r := httptest.NewRequest(http.MethodPatch, "/api/user/block", rBody)
 	w := httptest.NewRecorder()
 
-	usr.Block(w, r)
+	serveAuthenticatedUserRequest(mock, usr.Block, w, r)
 
 	if w.Code != http.StatusNotFound {
 		t.Errorf("expected %d status code, got %d", http.StatusNotFound, w.Code)
@@ -522,13 +538,13 @@ func TestUserHandler_Block_UserNotFound(t *testing.T) {
 }
 
 func TestUserHandler_Block_InternalError(t *testing.T) {
-	_, usr := setupHandler(t)
+	mock, usr := setupHandler(t)
 
 	rBody := strings.NewReader(`{"telegram_id":68,"blocked":true}`)
 	r := httptest.NewRequest(http.MethodPatch, "/api/user/block", rBody)
 	w := httptest.NewRecorder()
 
-	usr.Block(w, r)
+	serveAuthenticatedUserRequest(mock, usr.Block, w, r)
 
 	if w.Code != http.StatusInternalServerError {
 		t.Errorf("expected %d status code, got %d", http.StatusInternalServerError, w.Code)
@@ -558,13 +574,13 @@ func TestUserHandler_Block_InternalError(t *testing.T) {
 }
 
 func TestUserHandler_Block_Unblock(t *testing.T) {
-	_, usr := setupHandler(t)
+	mock, usr := setupHandler(t)
 
 	rBody := strings.NewReader(`{"telegram_id":10,"blocked":false}`)
 	r := httptest.NewRequest(http.MethodPatch, "/api/user/block", rBody)
 	w := httptest.NewRecorder()
 
-	usr.Block(w, r)
+	serveAuthenticatedUserRequest(mock, usr.Block, w, r)
 
 	if w.Code != http.StatusNoContent {
 		t.Errorf("expected %d status code, got %d", http.StatusNoContent, w.Code)
@@ -650,7 +666,7 @@ func TestUserHandler_Block_BoolValidation(t *testing.T) {
 			mock, handler := setupHandler(t)
 			r := httptest.NewRequest(http.MethodPatch, "/api/user/block", strings.NewReader(tc.body))
 			w := httptest.NewRecorder()
-			handler.Block(w, r)
+			serveAuthenticatedUserRequest(mock, handler.Block, w, r)
 			if w.Code != tc.status {
 				t.Errorf("expected %d status code, got %d; body: %s", tc.status, w.Code, w.Body.String())
 			}

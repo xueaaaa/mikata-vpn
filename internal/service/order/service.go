@@ -4,8 +4,6 @@ import (
 	"context"
 	"uuid"
 
-	"github.com/shopspring/decimal"
-	"github.com/xueaaaa/mikata-vpn/internal/errors"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/order"
 )
 
@@ -14,11 +12,7 @@ type OrderService interface {
 		ctx context.Context,
 		userID uuid.UUID,
 		planID uuid.UUID,
-		price decimal.Decimal,
-		currency string,
-		devicesSupported int,
-		trafficLimitGB *int,
-		durationDays int,
+		paymentMethodID uuid.UUID,
 	) (uuid.UUID, error)
 	Get(ctx context.Context, ID uuid.UUID) (Order, error)
 	GetForUser(ctx context.Context, userID uuid.UUID) ([]Order, error)
@@ -38,26 +32,9 @@ func (s *orderService) Create(
 	ctx context.Context,
 	userID uuid.UUID,
 	planID uuid.UUID,
-	price decimal.Decimal,
-	currency string,
-	devicesSupported int,
-	trafficLimitGB *int,
-	durationDays int,
+	paymentMethodID uuid.UUID,
 ) (uuid.UUID, error) {
-	if price.IsNegative() {
-		return uuid.Nil(), errors.ErrNegativeOrderPrice
-	}
-	if devicesSupported <= 0 {
-		return uuid.Nil(), errors.ErrInvalidDevicesCount
-	}
-	if trafficLimitGB != nil && *trafficLimitGB <= 0 {
-		return uuid.Nil(), errors.ErrInvalidTrafficLimit
-	}
-	if durationDays <= 0 {
-		return uuid.Nil(), errors.ErrInvalidDurationDays
-	}
-
-	return s.repository.Create(ctx, userID, planID, price, currency, devicesSupported, trafficLimitGB, durationDays)
+	return s.repository.Create(ctx, userID, planID, paymentMethodID)
 }
 
 func (s *orderService) Get(ctx context.Context, ID uuid.UUID) (Order, error) {

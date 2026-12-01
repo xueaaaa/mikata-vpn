@@ -18,6 +18,10 @@ func (r *userRepositoryMock) Create(_ context.Context, _ int64, _ *string) (uuid
 	return uuid.Max(), nil
 }
 
+func (r *userRepositoryMock) CreateAdmin(_ context.Context, _ int64, _ *string) (uuid.UUID, error) {
+	return uuid.Max(), nil
+}
+
 func (r *userRepositoryMock) Get(_ context.Context, telegramID int64) (repository.User, error) {
 	if telegramID == 67 {
 		return repository.User{}, domain.ErrUserNotFound

@@ -9,7 +9,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/shopspring/decimal"
 	"github.com/xueaaaa/mikata-vpn/internal/errors"
 )
 
@@ -18,11 +17,7 @@ type OrderRepository interface {
 		ctx context.Context,
 		userID uuid.UUID,
 		planID uuid.UUID,
-		price decimal.Decimal,
-		currency string,
-		devicesSupported int,
-		trafficLimitGB *int,
-		durationDays int,
+		paymentMethodID uuid.UUID,
 	) (uuid.UUID, error)
 	Get(ctx context.Context, ID uuid.UUID) (Order, error)
 	GetForUser(ctx context.Context, userID uuid.UUID) ([]Order, error)
@@ -42,19 +37,24 @@ func (r *orderRepository) Create(
 	ctx context.Context,
 	userID uuid.UUID,
 	planID uuid.UUID,
-	price decimal.Decimal,
-	currency string,
-	devicesSupported int,
-	trafficLimitGB *int,
-	durationDays int,
+	paymentMethodID uuid.UUID,
 ) (uuid.UUID, error) {
-	sql := `INSERT INTO orders (user_id, plan_id, price, currency, devices_supported, traffic_limit_gb, duration_days)
-			VALUES ($1, $2, $3, $4, $5, $6, $7)
+	sql := `INSERT INTO orders (user_id, plan_id, payment_method_id, price, currency, devices_supported, traffic_limit_gb, duration_days)
+			SELECT $1, p.id, pm.id, ppm.price, ppm.currency, p.devices_supported, p.traffic_limit_gb, p.duration_days
+			FROM plan_payment_methods ppm
+			JOIN plans p ON p.id = ppm.plan_id
+			JOIN payment_methods pm ON pm.id = ppm.payment_method_id
+			JOIN payment_providers pp ON pp.id = pm.provider_id
+			WHERE ppm.plan_id = $2 AND ppm.payment_method_id = $3 AND ppm.is_active AND p.is_active AND pm.is_active AND pp.is_active
 			RETURNING id;`
 
 	var id uuid.UUID
-	err := r.pool.QueryRow(ctx, sql, userID, planID, price, currency, devicesSupported, trafficLimitGB, durationDays).Scan(&id)
+	err := r.pool.QueryRow(ctx, sql, userID, planID, paymentMethodID).Scan(&id)
 	if err != nil {
+		if errors2.Is(err, pgx.ErrNoRows) {
+			return uuid.Nil(), errors.ErrOrderOptionUnavailable
+		}
+
 		var pgErr *pgconn.PgError
 		if errors2.As(err, &pgErr) {
 			switch {

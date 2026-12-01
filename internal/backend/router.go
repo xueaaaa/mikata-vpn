@@ -2,6 +2,7 @@ package backend
 
 import (
 	"github.com/go-chi/chi/v5"
+	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/order"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/payment_method"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/payment_provider"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan"
@@ -18,6 +19,7 @@ func NewRouter(
 	pm payment_method.PaymentMethodHandler,
 	plan plan.PlanHandler,
 	ppm plan_payment_method.PlanPaymentMethodHandler,
+	order order.OrderHandler,
 ) chi.Router {
 	r := chi.NewRouter()
 
@@ -84,6 +86,7 @@ func NewRouter(
 				r.Delete("/", plan.Delete)
 			})
 		})
+
 		r.Route("/plan-payment-method", func(r chi.Router) {
 			r.Use(middleware.Authenticate(userService))
 
@@ -99,6 +102,12 @@ func NewRouter(
 				r.Patch("/active", ppm.ChangeActive)
 				r.Delete("/", ppm.Delete)
 			})
+		})
+
+		r.Route("/order", func(r chi.Router) {
+			r.Use(middleware.Authenticate(userService))
+
+			r.Post("/", order.Create)
 		})
 	})
 
