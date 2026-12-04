@@ -9,19 +9,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/shopspring/decimal"
 	"github.com/xueaaaa/mikata-vpn/internal/errors"
 )
 
 type PaymentRepository interface {
-	Create(
-		ctx context.Context,
-		orderID uuid.UUID,
-		paymentMethodID uuid.UUID,
-		externalPaymentID *string,
-		price decimal.Decimal,
-		currency string,
-	) (uuid.UUID, error)
+	Create(ctx context.Context, orderID uuid.UUID) (uuid.UUID, error)
 	Get(ctx context.Context, ID uuid.UUID) (Payment, error)
 	GetForOrder(ctx context.Context, orderID uuid.UUID) ([]Payment, error)
 }
@@ -36,20 +28,15 @@ func NewRepository(pool *pgxpool.Pool) PaymentRepository {
 	}
 }
 
-func (r *paymentRepository) Create(
-	ctx context.Context,
-	orderID uuid.UUID,
-	paymentMethodID uuid.UUID,
-	externalPaymentID *string,
-	price decimal.Decimal,
-	currency string,
-) (uuid.UUID, error) {
-	sql := `INSERT INTO payments (order_id, payment_method_id, external_payment_id, price, currency)
-			VALUES ($1, $2, $3, $4, $5)
+func (r *paymentRepository) Create(ctx context.Context, orderID uuid.UUID) (uuid.UUID, error) {
+	sql := `INSERT INTO payments (order_id, price, currency)
+			SELECT o.id, o.price, o.currency
+			FROM orders o
+			WHERE o.id = $1
 			RETURNING id;`
 
 	var id uuid.UUID
-	err := r.pool.QueryRow(ctx, sql, orderID, paymentMethodID, externalPaymentID, price, currency).Scan(&id)
+	err := r.pool.QueryRow(ctx, sql, orderID).Scan(&id)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors2.As(err, &pgErr) {

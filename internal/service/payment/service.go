@@ -4,20 +4,11 @@ import (
 	"context"
 	"uuid"
 
-	"github.com/shopspring/decimal"
-	"github.com/xueaaaa/mikata-vpn/internal/errors"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/payment"
 )
 
 type PaymentService interface {
-	Create(
-		ctx context.Context,
-		orderID uuid.UUID,
-		paymentMethodID uuid.UUID,
-		externalPaymentID *string,
-		price decimal.Decimal,
-		currency string,
-	) (uuid.UUID, error)
+	Create(ctx context.Context, orderID uuid.UUID) (uuid.UUID, error)
 	Get(ctx context.Context, ID uuid.UUID) (Payment, error)
 	GetForOrder(ctx context.Context, orderID uuid.UUID) ([]Payment, error)
 }
@@ -32,19 +23,8 @@ func NewService(repository payment.PaymentRepository) PaymentService {
 	}
 }
 
-func (s *paymentService) Create(
-	ctx context.Context,
-	orderID uuid.UUID,
-	paymentMethodID uuid.UUID,
-	externalPaymentID *string,
-	price decimal.Decimal,
-	currency string,
-) (uuid.UUID, error) {
-	if !price.IsPositive() {
-		return uuid.Nil(), errors.ErrInvalidPrice
-	}
-
-	return s.repository.Create(ctx, orderID, paymentMethodID, externalPaymentID, price, currency)
+func (s *paymentService) Create(ctx context.Context, orderID uuid.UUID) (uuid.UUID, error) {
+	return s.repository.Create(ctx, orderID)
 }
 
 func (s *paymentService) Get(ctx context.Context, ID uuid.UUID) (Payment, error) {

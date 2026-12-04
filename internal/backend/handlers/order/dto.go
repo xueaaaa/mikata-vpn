@@ -10,3 +10,11 @@ type CreateOrderRequestDTO struct {
 type CreateOrderResponseDTO struct {
 	ID uuid.UUID `json:"id"`
 }
+
+type PayRequestDTO struct {
+	OrderID uuid.UUID `json:"order_id" validate:"required"`
+}
+
+type PayResponseDTO struct {
+	InternalPaymentID uuid.UUID `json:"internal_payment_id" validate:"required"`
+}
