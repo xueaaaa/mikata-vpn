@@ -18,14 +18,15 @@ const (
 )
 
 type Payment struct {
-	ID                uuid.UUID       `json:"id"`
-	OrderID           uuid.UUID       `json:"order_id"`
-	PaymentMethodID   uuid.UUID       `json:"payment_method_id"`
-	ExternalPaymentID *string         `json:"external_payment_id"`
-	Price             decimal.Decimal `json:"price"`
-	Currency          string          `json:"currency"`
-	Status            PaymentStatus   `json:"status"`
-	CreatedAt         time.Time       `json:"created_at"`
-	UpdatedAt         time.Time       `json:"updated_at"`
-	PaidAt            *time.Time      `json:"paid_at"`
+	ID                  uuid.UUID       `json:"id"`
+	OrderID             uuid.UUID       `json:"order_id"`
+	PaymentProviderCode string          `json:"payment_provider_code"`
+	ExternalPaymentID   *string         `json:"external_payment_id"`
+	PaymentURL          *string         `json:"payment_url"`
+	Price               decimal.Decimal `json:"price"`
+	Currency            string          `json:"currency"`
+	Status              PaymentStatus   `json:"status"`
+	CreatedAt           time.Time       `json:"created_at"`
+	UpdatedAt           time.Time       `json:"updated_at"`
+	PaidAt              *time.Time      `json:"paid_at"`
 }

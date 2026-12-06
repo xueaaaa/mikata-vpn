@@ -13,9 +13,10 @@ import (
 )
 
 type PaymentRepository interface {
-	Create(ctx context.Context, orderID uuid.UUID) (uuid.UUID, error)
+	Create(ctx context.Context, orderID uuid.UUID, userID uuid.UUID) (uuid.UUID, error)
 	Get(ctx context.Context, ID uuid.UUID) (Payment, error)
 	GetForOrder(ctx context.Context, orderID uuid.UUID) ([]Payment, error)
+	ChangeExternalPaymentID(ctx context.Context, ID uuid.UUID, newExternalPaymentID string, newPaymentURL string) error
 }
 
 type paymentRepository struct {
@@ -28,23 +29,27 @@ func NewRepository(pool *pgxpool.Pool) PaymentRepository {
 	}
 }
 
-func (r *paymentRepository) Create(ctx context.Context, orderID uuid.UUID) (uuid.UUID, error) {
+func (r *paymentRepository) Create(ctx context.Context, orderID uuid.UUID, userID uuid.UUID) (uuid.UUID, error) {
 	sql := `INSERT INTO payments (order_id, price, currency)
 			SELECT o.id, o.price, o.currency
 			FROM orders o
-			WHERE o.id = $1
+			WHERE o.id = $1 AND o.user_id = $2 AND o.status = 0
+			ON CONFLICT (order_id) WHERE status = 0
+			DO UPDATE SET order_id = EXCLUDED.order_id
 			RETURNING id;`
 
 	var id uuid.UUID
-	err := r.pool.QueryRow(ctx, sql, orderID).Scan(&id)
+	err := r.pool.QueryRow(ctx, sql, orderID, userID).Scan(&id)
 	if err != nil {
+		if errors2.Is(err, pgx.ErrNoRows) {
+			return uuid.Nil(), errors.ErrOrderNotFound
+		}
+
 		var pgErr *pgconn.PgError
 		if errors2.As(err, &pgErr) {
 			switch {
 			case pgErr.Code == "23503" && pgErr.ConstraintName == "payments_order_id_fkey":
 				return uuid.Nil(), errors.ErrOrderNotFound
-			case pgErr.Code == "23503" && pgErr.ConstraintName == "payments_payment_method_id_fkey":
-				return uuid.Nil(), errors.ErrLinkingPaymentMethod
 			case pgErr.Code == "23514" && pgErr.ConstraintName == "payments_price_check":
 				return uuid.Nil(), errors.ErrInvalidPrice
 			}
@@ -56,12 +61,14 @@ func (r *paymentRepository) Create(ctx context.Context, orderID uuid.UUID) (uuid
 	return id, nil
 }
 
-const selectPayment = `SELECT id, order_id, payment_method_id, external_payment_id, price, currency,
-			status, created_at, updated_at, paid_at
-			FROM payments`
+const selectPayment = `SELECT p.id, p.order_id, pp.code, p.external_payment_id, p.payment_url, p.price, p.currency,
+			p.status, p.created_at, p.updated_at, p.paid_at
+			FROM payments p
+			JOIN orders o ON o.id = p.order_id
+			JOIN payment_providers pp ON pp.id = o.payment_provider_id`
 
 func (r *paymentRepository) Get(ctx context.Context, ID uuid.UUID) (Payment, error) {
-	sql := selectPayment + ` WHERE id = $1;`
+	sql := selectPayment + ` WHERE p.id = $1;`
 
 	payment, err := scanPayment(r.pool.QueryRow(ctx, sql, ID))
 	if err != nil {
@@ -76,7 +83,7 @@ func (r *paymentRepository) Get(ctx context.Context, ID uuid.UUID) (Payment, err
 
 func (r *paymentRepository) GetForOrder(ctx context.Context, orderID uuid.UUID) ([]Payment, error) {
 	sql := selectPayment + ` WHERE order_id = $1
-			ORDER BY created_at DESC, id DESC;`
+			ORDER BY p.created_at DESC, p.id DESC;`
 
 	rows, err := r.pool.Query(ctx, sql, orderID)
 	if err != nil {
@@ -101,13 +108,35 @@ func (r *paymentRepository) GetForOrder(ctx context.Context, orderID uuid.UUID) 
 	return payments, nil
 }
 
+func (r *paymentRepository) ChangeExternalPaymentID(
+	ctx context.Context,
+	ID uuid.UUID,
+	newExternalPaymentID string,
+	newPaymentURL string,
+) error {
+	sql := `UPDATE payments
+			SET external_payment_id = $1, payment_url = $2
+			WHERE id = $3;`
+
+	tag, err := r.pool.Exec(ctx, sql, newExternalPaymentID, newPaymentURL, ID)
+	if err != nil {
+		return fmt.Errorf("change external payment id: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return errors.ErrPaymentNotFound
+	}
+
+	return nil
+}
+
 func scanPayment(row pgx.Row) (Payment, error) {
 	var payment Payment
 	err := row.Scan(
 		&payment.ID,
 		&payment.OrderID,
-		&payment.PaymentMethodID,
+		&payment.PaymentProviderCode,
 		&payment.ExternalPaymentID,
+		&payment.PaymentURL,
 		&payment.Price,
 		&payment.Currency,
 		&payment.Status,

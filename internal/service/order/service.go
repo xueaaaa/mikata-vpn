@@ -12,7 +12,7 @@ type OrderService interface {
 		ctx context.Context,
 		userID uuid.UUID,
 		planID uuid.UUID,
-		paymentMethodID uuid.UUID,
+		paymentProviderID uuid.UUID,
 	) (uuid.UUID, error)
 	Get(ctx context.Context, ID uuid.UUID) (Order, error)
 	GetForUser(ctx context.Context, userID uuid.UUID) ([]Order, error)
@@ -32,9 +32,9 @@ func (s *orderService) Create(
 	ctx context.Context,
 	userID uuid.UUID,
 	planID uuid.UUID,
-	paymentMethodID uuid.UUID,
+	paymentProviderID uuid.UUID,
 ) (uuid.UUID, error) {
-	return s.repository.Create(ctx, userID, planID, paymentMethodID)
+	return s.repository.Create(ctx, userID, planID, paymentProviderID)
 }
 
 func (s *orderService) Get(ctx context.Context, ID uuid.UUID) (Order, error) {
@@ -62,17 +62,18 @@ func (s *orderService) GetForUser(ctx context.Context, userID uuid.UUID) ([]Orde
 
 func toOrder(m order.Order) Order {
 	return Order{
-		ID:               m.ID,
-		UserID:           m.UserID,
-		PlanID:           m.PlanID,
-		Price:            m.Price,
-		Currency:         m.Currency,
-		DevicesSupported: m.DevicesSupported,
-		TrafficLimitGB:   m.TrafficLimitGB,
-		DurationDays:     m.DurationDays,
-		Status:           OrderStatus(m.Status),
-		CreatedAt:        m.CreatedAt,
-		UpdatedAt:        m.UpdatedAt,
-		PaidAt:           m.PaidAt,
+		ID:                m.ID,
+		UserID:            m.UserID,
+		PlanID:            m.PlanID,
+		PaymentProviderID: m.PaymentProviderID,
+		Price:             m.Price,
+		Currency:          m.Currency,
+		DevicesSupported:  m.DevicesSupported,
+		TrafficLimitGB:    m.TrafficLimitGB,
+		DurationDays:      m.DurationDays,
+		Status:            OrderStatus(m.Status),
+		CreatedAt:         m.CreatedAt,
+		UpdatedAt:         m.UpdatedAt,
+		PaidAt:            m.PaidAt,
 	}
 }

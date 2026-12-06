@@ -17,7 +17,7 @@ type OrderRepository interface {
 		ctx context.Context,
 		userID uuid.UUID,
 		planID uuid.UUID,
-		paymentMethodID uuid.UUID,
+		paymentProviderID uuid.UUID,
 	) (uuid.UUID, error)
 	Get(ctx context.Context, ID uuid.UUID) (Order, error)
 	GetForUser(ctx context.Context, userID uuid.UUID) ([]Order, error)
@@ -37,19 +37,18 @@ func (r *orderRepository) Create(
 	ctx context.Context,
 	userID uuid.UUID,
 	planID uuid.UUID,
-	paymentMethodID uuid.UUID,
+	paymentProviderID uuid.UUID,
 ) (uuid.UUID, error) {
-	sql := `INSERT INTO orders (user_id, plan_id, payment_method_id, price, currency, devices_supported, traffic_limit_gb, duration_days)
-			SELECT $1, p.id, pm.id, ppm.price, ppm.currency, p.devices_supported, p.traffic_limit_gb, p.duration_days
-			FROM plan_payment_methods ppm
-			JOIN plans p ON p.id = ppm.plan_id
-			JOIN payment_methods pm ON pm.id = ppm.payment_method_id
-			JOIN payment_providers pp ON pp.id = pm.provider_id
-			WHERE ppm.plan_id = $2 AND ppm.payment_method_id = $3 AND ppm.is_active AND p.is_active AND pm.is_active AND pp.is_active
+	sql := `INSERT INTO orders (user_id, plan_id, payment_provider_id, price, currency, devices_supported, traffic_limit_gb, duration_days)
+			SELECT $1, p.id, pp.id, ppp.price, ppp.currency, p.devices_supported, p.traffic_limit_gb, p.duration_days
+			FROM plan_payment_providers ppp
+			JOIN plans p ON p.id = ppp.plan_id
+			JOIN payment_providers pp ON pp.id = ppp.payment_provider_id
+			WHERE ppp.plan_id = $2 AND ppp.payment_provider_id = $3 AND ppp.is_active AND p.is_active AND pp.is_active
 			RETURNING id;`
 
 	var id uuid.UUID
-	err := r.pool.QueryRow(ctx, sql, userID, planID, paymentMethodID).Scan(&id)
+	err := r.pool.QueryRow(ctx, sql, userID, planID, paymentProviderID).Scan(&id)
 	if err != nil {
 		if errors2.Is(err, pgx.ErrNoRows) {
 			return uuid.Nil(), errors.ErrOrderOptionUnavailable
@@ -79,7 +78,7 @@ func (r *orderRepository) Create(
 	return id, nil
 }
 
-const selectOrder = `SELECT id, user_id, plan_id, price, currency, devices_supported, traffic_limit_gb,
+const selectOrder = `SELECT id, user_id, plan_id, payment_provider_id, price, currency, devices_supported, traffic_limit_gb,
 			duration_days, status, created_at, updated_at, paid_at
 			FROM orders`
 
@@ -130,6 +129,7 @@ func scanOrder(row pgx.Row) (Order, error) {
 		&order.ID,
 		&order.UserID,
 		&order.PlanID,
+		&order.PaymentProviderID,
 		&order.Price,
 		&order.Currency,
 		&order.DevicesSupported,

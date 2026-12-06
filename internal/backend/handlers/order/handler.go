@@ -74,7 +74,7 @@ func (h *orderHandler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	usr, _ := middleware.GetUser(r.Context())
-	id, err := h.orderService.Create(r.Context(), usr.ID, dto.PlanID, dto.PaymentMethodID)
+	id, err := h.orderService.Create(r.Context(), usr.ID, dto.PlanID, dto.PaymentProviderID)
 	if err != nil {
 		switch {
 		case errors2.Is(err, errors.ErrOrderOptionUnavailable):
@@ -125,9 +125,15 @@ func (h *orderHandler) Pay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	id, err := h.paymentService.Create(r.Context(), dto.OrderID)
+	user, _ := middleware.GetUser(r.Context())
+
+	id, paymentURL, err := h.paymentService.Create(r.Context(), dto.OrderID, user.ID)
 	if err != nil {
 		switch {
+		case errors2.Is(err, errors.ErrPaymentGatewayCreate):
+			util.WriteError(w, http.StatusBadRequest, err.Error())
+		case errors2.Is(err, errors.ErrOrderNotFound):
+			util.WriteError(w, http.StatusNotFound, err.Error())
 		default:
 			h.logger.Error(err.Error())
 			util.WriteError(w, http.StatusInternalServerError, errors.ErrInternalServerError.Error())
@@ -137,5 +143,6 @@ func (h *orderHandler) Pay(w http.ResponseWriter, r *http.Request) {
 
 	util.WriteResponse(w, http.StatusCreated, PayResponseDTO{
 		InternalPaymentID: id,
+		PaymentURL:        paymentURL,
 	})
 }

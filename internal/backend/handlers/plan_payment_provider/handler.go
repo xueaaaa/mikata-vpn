@@ -1,4 +1,4 @@
-package plan_payment_method
+package plan_payment_provider
 
 import (
 	"encoding/json"
@@ -10,10 +10,10 @@ import (
 	"github.com/go-playground/validator/v10"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/util"
 	"github.com/xueaaaa/mikata-vpn/internal/errors"
-	"github.com/xueaaaa/mikata-vpn/internal/service/plan_payment_method"
+	"github.com/xueaaaa/mikata-vpn/internal/service/plan_payment_provider"
 )
 
-type PlanPaymentMethodHandler interface {
+type PlanPaymentProviderHandler interface {
 	Create(w http.ResponseWriter, r *http.Request)
 	Get(w http.ResponseWriter, r *http.Request)
 	GetForPlan(w http.ResponseWriter, r *http.Request)
@@ -23,25 +23,25 @@ type PlanPaymentMethodHandler interface {
 	Delete(w http.ResponseWriter, r *http.Request)
 }
 
-type planPaymentMethodHandler struct {
-	service   plan_payment_method.PlanPaymentMethodService
+type planPaymentProviderHandler struct {
+	service   plan_payment_provider.PlanPaymentProviderService
 	validator *validator.Validate
 	logger    *slog.Logger
 }
 
 func NewHandler(
-	service plan_payment_method.PlanPaymentMethodService,
+	service plan_payment_provider.PlanPaymentProviderService,
 	validator *validator.Validate,
 	logger *slog.Logger,
-) PlanPaymentMethodHandler {
-	return &planPaymentMethodHandler{
+) PlanPaymentProviderHandler {
+	return &planPaymentProviderHandler{
 		service:   service,
 		validator: validator,
 		logger:    logger,
 	}
 }
 
-func (h *planPaymentMethodHandler) Create(w http.ResponseWriter, r *http.Request) {
+func (h *planPaymentProviderHandler) Create(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
 	data, err := io.ReadAll(r.Body)
@@ -51,7 +51,7 @@ func (h *planPaymentMethodHandler) Create(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	var dto CreatePlanPaymentMethodRequestDTO
+	var dto CreatePlanPaymentProviderRequestDTO
 	err = json.Unmarshal(data, &dto)
 	if err != nil {
 		h.logger.Error(err.Error())
@@ -73,15 +73,15 @@ func (h *planPaymentMethodHandler) Create(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	id, err := h.service.Create(r.Context(), dto.PlanID, dto.PaymentMethodID, *dto.Price, dto.Currency, dto.IsActive)
+	id, err := h.service.Create(r.Context(), dto.PlanID, dto.PaymentProviderID, *dto.Price, dto.Currency, dto.IsActive)
 	if err != nil {
 		switch {
-		case errors2.Is(err, errors.ErrPlanPaymentMethodAlreadyExists):
+		case errors2.Is(err, errors.ErrPlanPaymentProviderAlreadyExists):
 			util.WriteError(w, http.StatusConflict, err.Error())
 		case errors2.Is(err, errors.ErrInvalidPrice):
 			util.WriteError(w, http.StatusBadRequest, err.Error())
 		case errors2.Is(err, errors.ErrLinkingPlan) ||
-			errors2.Is(err, errors.ErrLinkingPaymentMethod):
+			errors2.Is(err, errors.ErrLinkingPaymentProvider):
 			util.WriteError(w, http.StatusNotFound, err.Error())
 		default:
 			h.logger.Error(err.Error())
@@ -90,12 +90,12 @@ func (h *planPaymentMethodHandler) Create(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	util.WriteResponse(w, http.StatusCreated, CreatePlanPaymentMethodResponseDTO{
+	util.WriteResponse(w, http.StatusCreated, CreatePlanPaymentProviderResponseDTO{
 		ID: id,
 	})
 }
 
-func (h *planPaymentMethodHandler) Get(w http.ResponseWriter, r *http.Request) {
+func (h *planPaymentProviderHandler) Get(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
 	data, err := io.ReadAll(r.Body)
@@ -105,7 +105,7 @@ func (h *planPaymentMethodHandler) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var dto GetPlanPaymentMethodRequestDTO
+	var dto GetPlanPaymentProviderRequestDTO
 	err = json.Unmarshal(data, &dto)
 	if err != nil {
 		h.logger.Error(err.Error())
@@ -127,10 +127,10 @@ func (h *planPaymentMethodHandler) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ppm, err := h.service.Get(r.Context(), dto.ID)
+	ppp, err := h.service.Get(r.Context(), dto.ID)
 	if err != nil {
 		switch {
-		case errors2.Is(err, errors.ErrPlanPaymentMethodNotFound):
+		case errors2.Is(err, errors.ErrPlanPaymentProviderNotFound):
 			util.WriteError(w, http.StatusNotFound, err.Error())
 		default:
 			h.logger.Error(err.Error())
@@ -139,10 +139,10 @@ func (h *planPaymentMethodHandler) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	util.WriteResponse(w, http.StatusOK, ppm)
+	util.WriteResponse(w, http.StatusOK, ppp)
 }
 
-func (h *planPaymentMethodHandler) GetForPlan(w http.ResponseWriter, r *http.Request) {
+func (h *planPaymentProviderHandler) GetForPlan(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
 	data, err := io.ReadAll(r.Body)
@@ -152,7 +152,7 @@ func (h *planPaymentMethodHandler) GetForPlan(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	var dto GetForPlanPlanPaymentMethodRequestDTO
+	var dto GetForPlanPlanPaymentProviderRequestDTO
 	err = json.Unmarshal(data, &dto)
 	if err != nil {
 		h.logger.Error(err.Error())
@@ -174,10 +174,10 @@ func (h *planPaymentMethodHandler) GetForPlan(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	ppms, err := h.service.GetForPlan(r.Context(), dto.PlanID)
+	ppps, err := h.service.GetForPlan(r.Context(), dto.PlanID)
 	if err != nil {
 		switch {
-		case errors2.Is(err, errors.ErrPlanPaymentMethodNotFound):
+		case errors2.Is(err, errors.ErrPlanPaymentProviderNotFound):
 			util.WriteError(w, http.StatusNotFound, err.Error())
 		default:
 			h.logger.Error(err.Error())
@@ -186,10 +186,10 @@ func (h *planPaymentMethodHandler) GetForPlan(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	util.WriteResponse(w, http.StatusOK, ppms)
+	util.WriteResponse(w, http.StatusOK, ppps)
 }
 
-func (h *planPaymentMethodHandler) ChangePrice(w http.ResponseWriter, r *http.Request) {
+func (h *planPaymentProviderHandler) ChangePrice(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
 	data, err := io.ReadAll(r.Body)
@@ -199,7 +199,7 @@ func (h *planPaymentMethodHandler) ChangePrice(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	var dto ChangePricePlanPaymentMethodRequestDTO
+	var dto ChangePricePlanPaymentProviderRequestDTO
 	err = json.Unmarshal(data, &dto)
 	if err != nil {
 		h.logger.Error(err.Error())
@@ -226,7 +226,7 @@ func (h *planPaymentMethodHandler) ChangePrice(w http.ResponseWriter, r *http.Re
 		switch {
 		case errors2.Is(err, errors.ErrInvalidPrice):
 			util.WriteError(w, http.StatusBadRequest, err.Error())
-		case errors2.Is(err, errors.ErrPlanPaymentMethodNotFound):
+		case errors2.Is(err, errors.ErrPlanPaymentProviderNotFound):
 			util.WriteError(w, http.StatusNotFound, err.Error())
 		default:
 			h.logger.Error(err.Error())
@@ -238,7 +238,7 @@ func (h *planPaymentMethodHandler) ChangePrice(w http.ResponseWriter, r *http.Re
 	util.WriteResponse(w, http.StatusNoContent, nil)
 }
 
-func (h *planPaymentMethodHandler) ChangeCurrency(w http.ResponseWriter, r *http.Request) {
+func (h *planPaymentProviderHandler) ChangeCurrency(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
 	data, err := io.ReadAll(r.Body)
@@ -248,7 +248,7 @@ func (h *planPaymentMethodHandler) ChangeCurrency(w http.ResponseWriter, r *http
 		return
 	}
 
-	var dto ChangeCurrencyPlanPaymentMethodRequestDTO
+	var dto ChangeCurrencyPlanPaymentProviderRequestDTO
 	err = json.Unmarshal(data, &dto)
 	if err != nil {
 		h.logger.Error(err.Error())
@@ -273,7 +273,7 @@ func (h *planPaymentMethodHandler) ChangeCurrency(w http.ResponseWriter, r *http
 	err = h.service.ChangeCurrency(r.Context(), dto.ID, dto.NewCurrency)
 	if err != nil {
 		switch {
-		case errors2.Is(err, errors.ErrPlanPaymentMethodNotFound):
+		case errors2.Is(err, errors.ErrPlanPaymentProviderNotFound):
 			util.WriteError(w, http.StatusNotFound, err.Error())
 		default:
 			h.logger.Error(err.Error())
@@ -285,7 +285,7 @@ func (h *planPaymentMethodHandler) ChangeCurrency(w http.ResponseWriter, r *http
 	util.WriteResponse(w, http.StatusNoContent, nil)
 }
 
-func (h *planPaymentMethodHandler) ChangeActive(w http.ResponseWriter, r *http.Request) {
+func (h *planPaymentProviderHandler) ChangeActive(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
 	data, err := io.ReadAll(r.Body)
@@ -295,7 +295,7 @@ func (h *planPaymentMethodHandler) ChangeActive(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	var dto ChangeActivePlanPaymentMethodRequestDTO
+	var dto ChangeActivePlanPaymentProviderRequestDTO
 	err = json.Unmarshal(data, &dto)
 	if err != nil {
 		h.logger.Error(err.Error())
@@ -320,7 +320,7 @@ func (h *planPaymentMethodHandler) ChangeActive(w http.ResponseWriter, r *http.R
 	err = h.service.ChangeActive(r.Context(), dto.ID, *dto.IsActive)
 	if err != nil {
 		switch {
-		case errors2.Is(err, errors.ErrPlanPaymentMethodNotFound):
+		case errors2.Is(err, errors.ErrPlanPaymentProviderNotFound):
 			util.WriteError(w, http.StatusNotFound, err.Error())
 		default:
 			h.logger.Error(err.Error())
@@ -332,7 +332,7 @@ func (h *planPaymentMethodHandler) ChangeActive(w http.ResponseWriter, r *http.R
 	util.WriteResponse(w, http.StatusNoContent, nil)
 }
 
-func (h *planPaymentMethodHandler) Delete(w http.ResponseWriter, r *http.Request) {
+func (h *planPaymentProviderHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
 	data, err := io.ReadAll(r.Body)
@@ -342,7 +342,7 @@ func (h *planPaymentMethodHandler) Delete(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	var dto DeletePlanPaymentMethodRequestDTO
+	var dto DeletePlanPaymentProviderRequestDTO
 	err = json.Unmarshal(data, &dto)
 	if err != nil {
 		h.logger.Error(err.Error())
@@ -367,7 +367,7 @@ func (h *planPaymentMethodHandler) Delete(w http.ResponseWriter, r *http.Request
 	err = h.service.Delete(r.Context(), dto.ID)
 	if err != nil {
 		switch {
-		case errors2.Is(err, errors.ErrPlanPaymentMethodNotFound):
+		case errors2.Is(err, errors.ErrPlanPaymentProviderNotFound):
 			util.WriteError(w, http.StatusNotFound, err.Error())
 		default:
 			h.logger.Error(err.Error())

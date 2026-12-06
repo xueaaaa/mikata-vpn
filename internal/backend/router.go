@@ -3,10 +3,9 @@ package backend
 import (
 	"github.com/go-chi/chi/v5"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/order"
-	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/payment_method"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/payment_provider"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan"
-	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan_payment_method"
+	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan_payment_provider"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/user"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/middleware"
 	user2 "github.com/xueaaaa/mikata-vpn/internal/service/user"
@@ -16,9 +15,8 @@ func NewRouter(
 	user user.UserHandler,
 	userService user2.UserService,
 	pp payment_provider.PaymentProviderHandler,
-	pm payment_method.PaymentMethodHandler,
 	plan plan.PlanHandler,
-	ppm plan_payment_method.PlanPaymentMethodHandler,
+	ppp plan_payment_provider.PlanPaymentProviderHandler,
 	order order.OrderHandler,
 ) chi.Router {
 	r := chi.NewRouter()
@@ -52,21 +50,6 @@ func NewRouter(
 			})
 		})
 
-		r.Route("/payment-method", func(r chi.Router) {
-			r.Use(middleware.Authenticate(userService))
-
-			r.Get("/", pm.Get)
-
-			r.Group(func(r chi.Router) {
-				r.Use(middleware.Authorize(user2.Admin))
-
-				r.Post("/", pm.Create)
-				r.Patch("/name", pm.ChangeName)
-				r.Patch("/active", pm.ChangeActive)
-				r.Delete("/", pm.Delete)
-			})
-		})
-
 		r.Route("/plan", func(r chi.Router) {
 			r.Use(middleware.Authenticate(userService))
 
@@ -87,20 +70,20 @@ func NewRouter(
 			})
 		})
 
-		r.Route("/plan-payment-method", func(r chi.Router) {
+		r.Route("/plan-payment-provider", func(r chi.Router) {
 			r.Use(middleware.Authenticate(userService))
 
-			r.Get("/", ppm.Get)
-			r.Get("/plan", ppm.GetForPlan)
+			r.Get("/", ppp.Get)
+			r.Get("/plan", ppp.GetForPlan)
 
 			r.Group(func(r chi.Router) {
 				r.Use(middleware.Authorize(user2.Admin))
 
-				r.Post("/", ppm.Create)
-				r.Patch("/price", ppm.ChangePrice)
-				r.Patch("/currency", ppm.ChangeCurrency)
-				r.Patch("/active", ppm.ChangeActive)
-				r.Delete("/", ppm.Delete)
+				r.Post("/", ppp.Create)
+				r.Patch("/price", ppp.ChangePrice)
+				r.Patch("/currency", ppp.ChangeCurrency)
+				r.Patch("/active", ppp.ChangeActive)
+				r.Delete("/", ppp.Delete)
 			})
 		})
 
@@ -108,6 +91,7 @@ func NewRouter(
 			r.Use(middleware.Authenticate(userService))
 
 			r.Post("/", order.Create)
+			r.Post("/pay", order.Pay)
 		})
 	})
 

@@ -4,7 +4,6 @@ import (
 	"uuid"
 
 	"github.com/shopspring/decimal"
-	"github.com/xueaaaa/mikata-vpn/internal/service/payment"
 )
 
 type PaymentRequest struct {
@@ -15,11 +14,11 @@ type PaymentRequest struct {
 }
 
 type PaymentResponse struct {
-	ExternalID uuid.UUID
+	ExternalID string
 	PaymentURL string
 }
 
 type WebhookEvent struct {
 	ExternalID uuid.UUID
-	Status     payment.PaymentStatus
+	// Status     payment.PaymentStatus
 }
