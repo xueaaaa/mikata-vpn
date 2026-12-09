@@ -17,6 +17,7 @@ type PaymentRepository interface {
 	Get(ctx context.Context, ID uuid.UUID) (Payment, error)
 	GetForOrder(ctx context.Context, orderID uuid.UUID) ([]Payment, error)
 	ChangeExternalPaymentID(ctx context.Context, ID uuid.UUID, newExternalPaymentID string, newPaymentURL string) error
+	ChangeStatus(ctx context.Context, externalPaymentID string, newStatus int) error
 }
 
 type paymentRepository struct {
@@ -127,6 +128,50 @@ func (r *paymentRepository) ChangeExternalPaymentID(
 	}
 
 	return nil
+}
+
+func (r *paymentRepository) ChangeStatus(
+	ctx context.Context,
+	externalPaymentID string,
+	newStatus int,
+) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin payment status update: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	paymentSQL := `UPDATE payments
+		SET status = $1,
+		    paid_at = CASE
+		        WHEN $1 = 1 THEN COALESCE(paid_at, now())
+		        ELSE paid_at
+		    END
+		WHERE external_payment_id = $2;`
+
+	tag, err := tx.Exec(ctx, paymentSQL, newStatus, externalPaymentID)
+	if err != nil {
+		return fmt.Errorf("change payment status: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return errors.ErrPaymentNotFound
+	}
+
+	if newStatus == 1 {
+		orderSQL := `UPDATE orders AS o
+			SET status = 1,
+			    paid_at = COALESCE(o.paid_at, now())
+			FROM payments AS p
+			WHERE p.external_payment_id = $1
+			  AND o.id = p.order_id
+			  AND o.status = 0;`
+
+		if _, err := tx.Exec(ctx, orderSQL, externalPaymentID); err != nil {
+			return fmt.Errorf("mark order as paid: %w", err)
+		}
+	}
+
+	return tx.Commit(ctx)
 }
 
 func scanPayment(row pgx.Row) (Payment, error) {

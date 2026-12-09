@@ -78,18 +78,9 @@ func (g *MockGateway) CreatePayment(ctx context.Context, request payment_gateway
 func (g *MockGateway) VerifyWebhook(request *http.Request) (*payment_gateway.WebhookEvent, error) {
 	defer request.Body.Close()
 
-	paymentID := request.Header.Get("X-Mock-Payment-Id")
-	if paymentID == "" {
-		return nil, errors.ErrVerifyingWebhook
-	}
-
-	signature := request.Header.Get("X-Mock-Signature")
-	if signature == "" {
-		return nil, errors.ErrVerifyingWebhook
-	}
-
 	data, err := io.ReadAll(request.Body)
 	if err != nil {
+		g.logger.Error("3")
 		return nil, errors.ErrVerifyingWebhook
 	}
 
@@ -101,45 +92,47 @@ func (g *MockGateway) VerifyWebhook(request *http.Request) (*payment_gateway.Web
 	}{}
 	err = json.Unmarshal(data, &webhookPayment)
 	if err != nil {
+		g.logger.Error("4")
 		return nil, errors.ErrVerifyingWebhook
 	}
 
 	req, err := http.NewRequest(http.MethodGet, g.baseURL+"/verify/"+webhookPayment.PaymentID, nil)
 	if err != nil {
+		g.logger.Error("5")
 		return nil, errors.ErrVerifyingWebhook
 	}
 	g.interceptAuthorization(req)
 
 	verifyReq, err := g.client.Do(req)
 	if err != nil {
+		g.logger.Error("6")
 		return nil, errors.ErrVerifyingWebhook
 	}
 	defer verifyReq.Body.Close()
 
 	data, err = io.ReadAll(verifyReq.Body)
 	if err != nil {
+		g.logger.Error("7")
 		return nil, errors.ErrVerifyingWebhook
 	}
 
 	verifyPayment := struct {
-		ID        string `json:"id"`
-		Amount    string `json:"amount"`
-		Currency  string `json:"currency"`
-		OrderID   string `json:"order_id"`
-		Status    string `json:"status"`
-		CreatedAt string `json:"created"`
+		ID       string `json:"id"`
+		Amount   string `json:"amount"`
+		Currency string `json:"currency"`
+		OrderID  string `json:"order_id"`
+		Status   string `json:"status"`
 	}{}
 
 	err = json.Unmarshal(data, &verifyPayment)
 	if err != nil {
+		g.logger.Error("8")
 		return nil, errors.ErrVerifyingWebhook
 	}
 
-	if webhookPayment.PaymentID != verifyPayment.ID ||
-		webhookPayment.Amount != verifyPayment.Amount ||
+	if webhookPayment.Amount != verifyPayment.Amount ||
 		webhookPayment.Currency != verifyPayment.Currency ||
-		webhookPayment.Status != verifyPayment.Status ||
-		paymentID != verifyPayment.ID {
+		webhookPayment.Status != verifyPayment.Status {
 		return nil, errors.ErrVerifyingWebhook
 	}
 

@@ -110,7 +110,7 @@ func (s *paymentService) ChangeExternalPaymentID(
 }
 
 func (s *paymentService) ApplyWebhook(ctx context.Context, externalPaymentID string, status PaymentStatus) error {
-	return nil
+	return s.repository.ChangeStatus(ctx, externalPaymentID, int(status))
 }
 
 func toPayment(m payment.Payment) Payment {
