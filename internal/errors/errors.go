@@ -40,4 +40,5 @@ var (
 	ErrPaymentNotFound = errors.New("payment not found")
 
 	ErrPaymentGatewayCreate = errors.New("error creating payment in payment gateway")
+	ErrVerifyingWebhook     = errors.New("webhook cannot be verified")
 )

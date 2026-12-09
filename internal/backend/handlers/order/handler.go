@@ -7,10 +7,12 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/go-playground/validator/v10"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/middleware"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/util"
 	"github.com/xueaaaa/mikata-vpn/internal/errors"
+	"github.com/xueaaaa/mikata-vpn/internal/payment_gateway"
 	"github.com/xueaaaa/mikata-vpn/internal/service/order"
 	"github.com/xueaaaa/mikata-vpn/internal/service/payment"
 )
@@ -18,11 +20,13 @@ import (
 type OrderHandler interface {
 	Create(w http.ResponseWriter, r *http.Request)
 	Pay(w http.ResponseWriter, r *http.Request)
+	HandleWebhook(w http.ResponseWriter, r *http.Request)
 }
 
 type orderHandler struct {
 	orderService   order.OrderService
 	paymentService payment.PaymentService
+	pgRegistry     *payment_gateway.PaymentGatewayRegistry
 	validator      *validator.Validate
 	logger         *slog.Logger
 }
@@ -30,12 +34,14 @@ type orderHandler struct {
 func NewHandler(
 	orderService order.OrderService,
 	paymentService payment.PaymentService,
+	pgRegistry *payment_gateway.PaymentGatewayRegistry,
 	validator *validator.Validate,
 	logger *slog.Logger,
 ) OrderHandler {
 	return &orderHandler{
 		orderService:   orderService,
 		paymentService: paymentService,
+		pgRegistry:     pgRegistry,
 		validator:      validator,
 		logger:         logger,
 	}
@@ -145,4 +151,28 @@ func (h *orderHandler) Pay(w http.ResponseWriter, r *http.Request) {
 		InternalPaymentID: id,
 		PaymentURL:        paymentURL,
 	})
+}
+
+func (h *orderHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
+	providerCode := chi.URLParam(r, "provider")
+	gateway, ok := h.pgRegistry.Get(providerCode)
+	if !ok {
+		util.WriteError(w, http.StatusNotFound, errors.ErrPaymentProviderNotFound.Error())
+		return
+	}
+
+	event, err := gateway.VerifyWebhook(r)
+	if err != nil {
+		util.WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	err = h.paymentService.ApplyWebhook(r.Context(), event.ExternalID, payment.PaymentStatus(event.Status))
+	if err != nil {
+		// TODO: temp
+		util.WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	util.WriteResponse(w, http.StatusOK, nil)
 }

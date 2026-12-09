@@ -14,6 +14,7 @@ type PaymentService interface {
 	Get(ctx context.Context, ID uuid.UUID) (Payment, error)
 	GetForOrder(ctx context.Context, orderID uuid.UUID) ([]Payment, error)
 	ChangeExternalPaymentID(ctx context.Context, ID uuid.UUID, newExternalPaymentID string, newPaymentURL string) error
+	ApplyWebhook(ctx context.Context, externalPaymentID string, status PaymentStatus) error
 }
 
 type paymentService struct {
@@ -50,8 +51,8 @@ func (s *paymentService) Create(
 		return paymentId, *p.PaymentURL, nil
 	}
 
-	gateway := s.pgRegistry.Get(p.PaymentProviderCode)
-	if gateway == nil {
+	gateway, ok := s.pgRegistry.Get(p.PaymentProviderCode)
+	if !ok {
 		return uuid.Nil(), "", errors.ErrPaymentProviderNotFound
 	}
 
@@ -106,6 +107,10 @@ func (s *paymentService) ChangeExternalPaymentID(
 	newPaymentURL string,
 ) error {
 	return s.repository.ChangeExternalPaymentID(ctx, ID, newExternalPaymentID, newPaymentURL)
+}
+
+func (s *paymentService) ApplyWebhook(ctx context.Context, externalPaymentID string, status PaymentStatus) error {
+	return nil
 }
 
 func toPayment(m payment.Payment) Payment {

@@ -42,7 +42,7 @@ func (g *MockGateway) CreatePayment(ctx context.Context, request payment_gateway
 		return payment_gateway.PaymentResponse{}, err
 	}
 	req.Header.Add("Content-Type", "application/json")
-	req.Header.Add("Authorization", "Bearer sk_test_L9ptgAO6u92DgnlmdDxd8435TKeWeyIY")
+	g.interceptAuthorization(req)
 
 	resp, err := g.client.Do(req)
 	if err != nil {
@@ -76,5 +76,94 @@ func (g *MockGateway) CreatePayment(ctx context.Context, request payment_gateway
 }
 
 func (g *MockGateway) VerifyWebhook(request *http.Request) (*payment_gateway.WebhookEvent, error) {
-	panic("not yet implemented")
+	defer request.Body.Close()
+
+	paymentID := request.Header.Get("X-Mock-Payment-Id")
+	if paymentID == "" {
+		return nil, errors.ErrVerifyingWebhook
+	}
+
+	signature := request.Header.Get("X-Mock-Signature")
+	if signature == "" {
+		return nil, errors.ErrVerifyingWebhook
+	}
+
+	data, err := io.ReadAll(request.Body)
+	if err != nil {
+		return nil, errors.ErrVerifyingWebhook
+	}
+
+	webhookPayment := struct {
+		PaymentID string `json:"payment_id"`
+		Status    string `json:"status"`
+		Amount    string `json:"amount"`
+		Currency  string `json:"currency"`
+	}{}
+	err = json.Unmarshal(data, &webhookPayment)
+	if err != nil {
+		return nil, errors.ErrVerifyingWebhook
+	}
+
+	req, err := http.NewRequest(http.MethodGet, g.baseURL+"/verify/"+webhookPayment.PaymentID, nil)
+	if err != nil {
+		return nil, errors.ErrVerifyingWebhook
+	}
+	g.interceptAuthorization(req)
+
+	verifyReq, err := g.client.Do(req)
+	if err != nil {
+		return nil, errors.ErrVerifyingWebhook
+	}
+	defer verifyReq.Body.Close()
+
+	data, err = io.ReadAll(verifyReq.Body)
+	if err != nil {
+		return nil, errors.ErrVerifyingWebhook
+	}
+
+	verifyPayment := struct {
+		ID        string `json:"id"`
+		Amount    string `json:"amount"`
+		Currency  string `json:"currency"`
+		OrderID   string `json:"order_id"`
+		Status    string `json:"status"`
+		CreatedAt string `json:"created"`
+	}{}
+
+	err = json.Unmarshal(data, &verifyPayment)
+	if err != nil {
+		return nil, errors.ErrVerifyingWebhook
+	}
+
+	if webhookPayment.PaymentID != verifyPayment.ID ||
+		webhookPayment.Amount != verifyPayment.Amount ||
+		webhookPayment.Currency != verifyPayment.Currency ||
+		webhookPayment.Status != verifyPayment.Status ||
+		paymentID != verifyPayment.ID {
+		return nil, errors.ErrVerifyingWebhook
+	}
+
+	return &payment_gateway.WebhookEvent{
+		ExternalID: verifyPayment.ID,
+		Status:     g.MapStatus(verifyPayment.Status),
+	}, nil
+}
+
+func (g *MockGateway) MapStatus(gatewayStatus any) payment_gateway.PaymentStatus {
+	str := gatewayStatus.(string)
+
+	switch str {
+	case "succeeded":
+		return payment_gateway.PaymentPaid
+	case "failed":
+		return payment_gateway.PaymentFailed
+	case "cancelled":
+		return payment_gateway.PaymentCancelled
+	default:
+		return payment_gateway.PaymentUnknown
+	}
+}
+
+func (g *MockGateway) interceptAuthorization(request *http.Request) {
+	request.Header.Add("Authorization", "Bearer sk_test_L9ptgAO6u92DgnlmdDxd8435TKeWeyIY")
 }

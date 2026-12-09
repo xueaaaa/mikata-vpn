@@ -74,7 +74,7 @@ func main() {
 	ppHandler := payment_provider3.NewHandler(ppService, vldtor, logger)
 	planHandler := plan3.NewHandler(planService, vldtor, logger)
 	pppHandler := plan_payment_provider3.NewHandler(pppService, vldtor, logger)
-	orderHandler := order3.NewHandler(orderService, paymentService, vldtor, logger)
+	orderHandler := order3.NewHandler(orderService, paymentService, registry, vldtor, logger)
 
 	mockGateway := &mock.MockGateway{}
 	mockGateway.Init(logger, "https://mockgateway.com/api/base/rukassa-hr4odh", 5*time.Second)

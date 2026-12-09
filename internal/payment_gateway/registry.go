@@ -42,11 +42,9 @@ func (r *PaymentGatewayRegistry) Register(
 	return id, nil
 }
 
-func (r *PaymentGatewayRegistry) Get(code string) PaymentGateway {
-	if gateway, ok := r.gateways[code]; ok {
-		return gateway
-	}
-	return nil
+func (r *PaymentGatewayRegistry) Get(code string) (PaymentGateway, bool) {
+	gateway, ok := r.gateways[code]
+	return gateway, ok
 }
 
 func (r *PaymentGatewayRegistry) Exists(code string) bool {
