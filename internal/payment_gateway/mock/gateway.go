@@ -80,7 +80,6 @@ func (g *MockGateway) VerifyWebhook(request *http.Request) (*payment_gateway.Web
 
 	data, err := io.ReadAll(request.Body)
 	if err != nil {
-		g.logger.Error("3")
 		return nil, errors.ErrVerifyingWebhook
 	}
 
@@ -92,27 +91,23 @@ func (g *MockGateway) VerifyWebhook(request *http.Request) (*payment_gateway.Web
 	}{}
 	err = json.Unmarshal(data, &webhookPayment)
 	if err != nil {
-		g.logger.Error("4")
 		return nil, errors.ErrVerifyingWebhook
 	}
 
 	req, err := http.NewRequest(http.MethodGet, g.baseURL+"/verify/"+webhookPayment.PaymentID, nil)
 	if err != nil {
-		g.logger.Error("5")
 		return nil, errors.ErrVerifyingWebhook
 	}
 	g.interceptAuthorization(req)
 
 	verifyReq, err := g.client.Do(req)
 	if err != nil {
-		g.logger.Error("6")
 		return nil, errors.ErrVerifyingWebhook
 	}
 	defer verifyReq.Body.Close()
 
 	data, err = io.ReadAll(verifyReq.Body)
 	if err != nil {
-		g.logger.Error("7")
 		return nil, errors.ErrVerifyingWebhook
 	}
 
@@ -126,7 +121,6 @@ func (g *MockGateway) VerifyWebhook(request *http.Request) (*payment_gateway.Web
 
 	err = json.Unmarshal(data, &verifyPayment)
 	if err != nil {
-		g.logger.Error("8")
 		return nil, errors.ErrVerifyingWebhook
 	}
 

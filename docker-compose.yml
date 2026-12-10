@@ -27,10 +27,13 @@ services:
     networks:
       - public-net
       - private-net # TODO: backend should be internal only too
+      - remnawave-network
     depends_on:
       db:
         condition: service_healthy
       migrate:
+        condition: service_completed_successfully
+      remnawave-init:
         condition: service_completed_successfully
 
   migrate:
@@ -62,6 +65,21 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+
+  remnawave-init:
+    build:
+      context: .
+      dockerfile: backend.Dockerfile
+    environment:
+      REMNAWAVE_URL: ${REMNAWAVE_URL:-http://remnawave:3000}
+      REMNAWAVE_ADMIN_USERNAME: ${REMNAWAVE_ADMIN_USERNAME}
+      REMNAWAVE_ADMIN_PASSWORD: ${REMNAWAVE_ADMIN_PASSWORD}
+    entrypoint: ["/remnawave-init"]
+    depends_on:
+      remnawave:
+        condition: service_healthy
+    networks:
+      - remnawave-network
 
 networks:
   public-net:
