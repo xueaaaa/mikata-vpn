@@ -5,14 +5,16 @@ import (
 	"os"
 	"strconv"
 	"time"
+	"uuid"
 
 	"github.com/joho/godotenv"
 )
 
 type Config struct {
-	Server   server
-	Postgres postgres
+	Server       server
+	Postgres     postgres
 	DefaultAdmin defaultAdmin
+	Remnawave    remnawave
 }
 
 type server struct {
@@ -31,7 +33,15 @@ type postgres struct {
 
 type defaultAdmin struct {
 	TelegramID int64
-	Username *string
+	Username   *string
+}
+
+type remnawave struct {
+	AdminUsername string
+	AdminPassword string
+	URL           string
+	APIToken      string
+	APITokenUUID  uuid.UUID
 }
 
 func Load() (Config, error) {
@@ -52,6 +62,11 @@ func Load() (Config, error) {
 		"POSTGRES_DB",
 		"ADMIN_TELEGRAM_ID",
 		"ADMIN_USERNAME",
+		"REMNAWAVE_ADMIN_USERNAME",
+		"REMNAWAVE_ADMIN_PASSWORD",
+		"REMNAWAVE_URL",
+		"REMNAWAVE_API_TOKEN",
+		"REMNAWAVE_API_TOKEN_UUID",
 	} {
 		if value, ok := os.LookupEnv(key); ok && value != "" {
 			env[key] = value
@@ -85,6 +100,15 @@ func Load() (Config, error) {
 	if _, ok := env["ADMIN_TELEGRAM_ID"]; !ok {
 		return Config{}, errors.New("ADMIN_TELEGRAM_ID is required")
 	}
+	if _, ok := env["REMNAWAVE_ADMIN_USERNAME"]; !ok {
+		return Config{}, errors.New("REMNAWAVE_ADMIN_USERNAME is required")
+	}
+	if _, ok := env["REMNAWAVE_ADMIN_PASSWORD"]; !ok {
+		return Config{}, errors.New("REMNAWAVE_ADMIN_PASSWORD is required")
+	}
+	if _, ok := env["REMNAWAVE_URL"]; !ok {
+		return Config{}, errors.New("REMNAWAVE_URL is required")
+	}
 
 	rhTimeout, err := time.ParseDuration(env["SERVER_READ_HEADER_TIMEOUT"])
 	if err != nil {
@@ -111,6 +135,17 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 
+	var tokenID uuid.UUID
+	if tokenIDString, ok := env["REMNAWAVE_API_TOKEN_UUID"]; ok {
+		tokenID, err = uuid.Parse(tokenIDString)
+
+		if err != nil {
+			return Config{}, err
+		}
+	} else {
+		tokenID = uuid.Nil()
+	}
+
 	aUsername, _ := env["ADMIN_USERNAME"]
 
 	return Config{
@@ -128,7 +163,32 @@ func Load() (Config, error) {
 		},
 		defaultAdmin{
 			TelegramID: aTID,
-			Username: &aUsername,
+			Username:   &aUsername,
+		},
+		remnawave{
+			AdminUsername: env["REMNAWAVE_ADMIN_USERNAME"],
+			AdminPassword: env["REMNAWAVE_ADMIN_PASSWORD"],
+			URL:           env["REMNAWAVE_URL"],
+			APIToken:      env["REMNAWAVE_API_TOKEN"],
+			APITokenUUID:  tokenID,
 		},
 	}, nil
+}
+
+func (c *Config) SaveRemnawaveToken(token string, id uuid.UUID) error {
+	env, err := godotenv.Read(".env")
+	if err != nil {
+		return err
+	}
+
+	env["REMNAWAVE_API_TOKEN"] = token
+	env["REMNAWAVE_API_TOKEN_UUID"] = id.String()
+
+	if err := godotenv.Write(env, ".env"); err != nil {
+		return err
+	}
+
+	c.Remnawave.APIToken = token
+	c.Remnawave.APITokenUUID = id
+	return nil
 }

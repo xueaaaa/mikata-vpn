@@ -19,6 +19,7 @@ import (
 	"github.com/xueaaaa/mikata-vpn/internal/config"
 	"github.com/xueaaaa/mikata-vpn/internal/payment_gateway"
 	"github.com/xueaaaa/mikata-vpn/internal/payment_gateway/mock"
+	"github.com/xueaaaa/mikata-vpn/internal/remnawave"
 	"github.com/xueaaaa/mikata-vpn/internal/repository"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/order"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/payment"
@@ -37,24 +38,34 @@ import (
 func main() {
 	ctx := context.Background()
 
+	// Loading config
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatalf("error occurred: %s", err)
-		return
 	}
 
+	// Creating Postgres connection pool
 	pool, err := repository.NewPostgres(ctx, cfg)
 	if err != nil {
 		log.Fatalf("error occurred: %s", err)
-		return
 	}
 
+	// Creating validator
 	vldtor := validator.New(validator.WithRequiredStructEnabled())
 
+	// Creating logger
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
 		Level: slog.LevelInfo,
 	}))
 
+	// Creating Remnawave API Client
+	remnawaveClient, err := remnawave.NewClient(5*time.Second, cfg)
+	if err != nil {
+		log.Fatalf("error occurred: %s", err)
+	}
+	_, _ = remnawaveClient.LoginSuperadmin() // TODO: temp
+
+	// Registering repositories
 	userRepo := user.NewRepository(pool)
 	ppRepo := payment_provider.NewRepository(pool)
 	planRepo := plan.NewRepository(pool)
@@ -62,6 +73,7 @@ func main() {
 	orderRepo := order.NewRepository(pool)
 	paymentRepo := payment.NewRepository(pool)
 
+	// Registering services
 	userService := user2.NewService(userRepo)
 	ppService := payment_provider2.NewService(ppRepo)
 	registry := payment_gateway.NewRegistry(ppService)
@@ -70,15 +82,18 @@ func main() {
 	orderService := order2.NewService(orderRepo)
 	paymentService := payment2.NewService(paymentRepo, registry)
 
+	// Registering handlers
 	userHandler := user3.NewHandler(userService, vldtor, logger)
 	ppHandler := payment_provider3.NewHandler(ppService, vldtor, logger)
 	planHandler := plan3.NewHandler(planService, vldtor, logger)
 	pppHandler := plan_payment_provider3.NewHandler(pppService, vldtor, logger)
 	orderHandler := order3.NewHandler(orderService, paymentService, registry, vldtor, logger)
 
+	// Registering gateways
 	mockGateway := &mock.MockGateway{}
 	mockGateway.Init(logger, "https://mockgateway.com/api/base/rukassa-hr4odh", 5*time.Second)
 
+	// Adding gateways to registry
 	_, err = registry.Register(
 		"mock",
 		"mock",
@@ -87,15 +102,15 @@ func main() {
 	)
 	if err != nil {
 		log.Fatalf("error occurred: %s", err)
-		return
 	}
 
+	// Creating admin account from environment
 	_, err = userService.CreateAdmin(ctx, cfg.DefaultAdmin.TelegramID, cfg.DefaultAdmin.Username)
 	if err != nil {
 		log.Fatalf("error occurred: %s", err)
-		return
 	}
 
+	// Creating a server
 	server := backend.NewServer(
 		cfg.Server.Addr,
 		userHandler,
@@ -112,6 +127,5 @@ func main() {
 
 	if err = server.Run(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatalf("error occurred: %s", err)
-		return
 	}
 }

@@ -20,7 +20,7 @@ services:
       context: .
       dockerfile: backend.Dockerfile
     volumes:
-      - ./.env:/app/.env:ro
+      - ./.env:/app/.env
     working_dir: /app
     ports:
       - "8080:8080"
