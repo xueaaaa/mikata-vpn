@@ -10,6 +10,7 @@ import (
 type Order struct {
 	ID                uuid.UUID
 	UserID            uuid.UUID
+	TelegramID        int64
 	PlanID            uuid.UUID
 	PaymentProviderID uuid.UUID
 	Price             decimal.Decimal
@@ -21,4 +22,5 @@ type Order struct {
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
 	PaidAt            *time.Time
+	SubscriptionURL   *string
 }

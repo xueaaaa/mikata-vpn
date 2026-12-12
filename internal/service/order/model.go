@@ -29,5 +29,6 @@ type Order struct {
 	Status            OrderStatus     `json:"status"`
 	CreatedAt         time.Time       `json:"created_at"`
 	UpdatedAt         time.Time       `json:"updated_at"`
+	SubscriptionURL   *string         `json:"subscription_url"`
 	PaidAt            *time.Time      `json:"paid_at"`
 }

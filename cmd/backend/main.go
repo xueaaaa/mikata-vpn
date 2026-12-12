@@ -80,7 +80,7 @@ func main() {
 	planService := plan2.NewService(planRepo)
 	pppService := plan_payment_provider2.NewService(pppRepo)
 	orderService := order2.NewService(orderRepo)
-	paymentService := payment2.NewService(paymentRepo, registry)
+	paymentService := payment2.NewService(paymentRepo, orderRepo, registry, remnawaveClient)
 
 	// Registering handlers
 	userHandler := user3.NewHandler(userService, vldtor, logger)

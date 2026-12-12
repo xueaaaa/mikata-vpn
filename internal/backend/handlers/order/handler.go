@@ -19,6 +19,7 @@ import (
 
 type OrderHandler interface {
 	Create(w http.ResponseWriter, r *http.Request)
+	Get(w http.ResponseWriter, r *http.Request)
 	Pay(w http.ResponseWriter, r *http.Request)
 	HandleWebhook(w http.ResponseWriter, r *http.Request)
 }
@@ -99,6 +100,63 @@ func (h *orderHandler) Create(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (h *orderHandler) Get(w http.ResponseWriter, r *http.Request) {
+	defer r.Body.Close()
+
+	data, err := io.ReadAll(r.Body)
+	if err != nil {
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	var dto GetOrderRequestDTO
+	err = json.Unmarshal(data, &dto)
+	if err != nil {
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	err = h.validator.StructCtx(r.Context(), dto)
+	if err != nil {
+		valErr := util.CompileValidationError(err)
+		switch {
+		case errors2.Is(valErr, errors.ErrInternalServerError):
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, valErr.Error())
+		default:
+			util.WriteError(w, http.StatusBadRequest, valErr.Error())
+		}
+
+		return
+	}
+
+	user, ok := middleware.GetUser(r.Context())
+	if !ok {
+		util.WriteError(w, http.StatusUnauthorized, http.StatusText(http.StatusUnauthorized))
+		return
+	}
+
+	o, err := h.orderService.Get(r.Context(), dto.ID)
+	if err != nil {
+		if errors2.Is(err, errors.ErrOrderNotFound) {
+			util.WriteError(w, http.StatusNotFound, errors.ErrOrderNotFound.Error())
+			return
+		}
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusInternalServerError, errors.ErrInternalServerError.Error())
+		return
+	}
+	if o.UserID != user.ID {
+		util.WriteError(w, http.StatusNotFound, errors.ErrOrderNotFound.Error())
+		return
+	}
+
+	w.Header().Set("Cache-Control", "no-store")
+	util.WriteResponse(w, http.StatusOK, o)
+}
+
 func (h *orderHandler) Pay(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -169,8 +227,12 @@ func (h *orderHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 
 	err = h.paymentService.ApplyWebhook(r.Context(), event.ExternalID, payment.PaymentStatus(event.Status))
 	if err != nil {
-		// TODO: temp
-		util.WriteError(w, http.StatusBadRequest, err.Error())
+		if errors2.Is(err, errors.ErrPaymentNotFound) {
+			util.WriteError(w, http.StatusNotFound, err.Error())
+			return
+		}
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusInternalServerError, errors.ErrInternalServerError.Error())
 		return
 	}
 

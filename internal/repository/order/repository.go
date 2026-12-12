@@ -21,6 +21,7 @@ type OrderRepository interface {
 	) (uuid.UUID, error)
 	Get(ctx context.Context, ID uuid.UUID) (Order, error)
 	GetForUser(ctx context.Context, userID uuid.UUID) ([]Order, error)
+	SaveSubscriptionURL(ctx context.Context, ID uuid.UUID, subscriptionURL string) error
 }
 
 type orderRepository struct {
@@ -78,12 +79,13 @@ func (r *orderRepository) Create(
 	return id, nil
 }
 
-const selectOrder = `SELECT id, user_id, plan_id, payment_provider_id, price, currency, devices_supported, traffic_limit_gb,
-			duration_days, status, created_at, updated_at, paid_at
-			FROM orders`
+const selectOrder = `SELECT o.id, o.user_id, u.telegram_id, o.plan_id, o.payment_provider_id, o.price, o.currency,
+			o.devices_supported, o.traffic_limit_gb, o.duration_days, o.status, o.created_at, o.updated_at, o.paid_at, o.subscription_url
+			FROM orders o
+			JOIN users u ON u.id = o.user_id`
 
 func (r *orderRepository) Get(ctx context.Context, ID uuid.UUID) (Order, error) {
-	sql := selectOrder + ` WHERE id = $1;`
+	sql := selectOrder + ` WHERE o.id = $1;`
 
 	order, err := scanOrder(r.pool.QueryRow(ctx, sql, ID))
 	if err != nil {
@@ -97,8 +99,8 @@ func (r *orderRepository) Get(ctx context.Context, ID uuid.UUID) (Order, error) 
 }
 
 func (r *orderRepository) GetForUser(ctx context.Context, userID uuid.UUID) ([]Order, error) {
-	sql := selectOrder + ` WHERE user_id = $1
-			ORDER BY created_at DESC, id DESC;`
+	sql := selectOrder + ` WHERE o.user_id = $1
+			ORDER BY o.created_at DESC, o.id DESC;`
 
 	rows, err := r.pool.Query(ctx, sql, userID)
 	if err != nil {
@@ -123,11 +125,24 @@ func (r *orderRepository) GetForUser(ctx context.Context, userID uuid.UUID) ([]O
 	return orders, nil
 }
 
+func (r *orderRepository) SaveSubscriptionURL(ctx context.Context, ID uuid.UUID, subscriptionURL string) error {
+	sql := `UPDATE orders SET subscription_url = COALESCE(subscription_url, $1) WHERE id = $2;`
+	tag, err := r.pool.Exec(ctx, sql, subscriptionURL, ID)
+	if err != nil {
+		return fmt.Errorf("save subscription URL: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return errors.ErrOrderNotFound
+	}
+	return nil
+}
+
 func scanOrder(row pgx.Row) (Order, error) {
 	var order Order
 	err := row.Scan(
 		&order.ID,
 		&order.UserID,
+		&order.TelegramID,
 		&order.PlanID,
 		&order.PaymentProviderID,
 		&order.Price,
@@ -139,6 +154,7 @@ func scanOrder(row pgx.Row) (Order, error) {
 		&order.CreatedAt,
 		&order.UpdatedAt,
 		&order.PaidAt,
+		&order.SubscriptionURL,
 	)
 	return order, err
 }

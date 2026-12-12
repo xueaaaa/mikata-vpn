@@ -15,6 +15,7 @@ import (
 type PaymentRepository interface {
 	Create(ctx context.Context, orderID uuid.UUID, userID uuid.UUID) (uuid.UUID, error)
 	Get(ctx context.Context, ID uuid.UUID) (Payment, error)
+	GetByExternalPaymentID(ctx context.Context, externalPaymentID string) (Payment, error)
 	GetForOrder(ctx context.Context, orderID uuid.UUID) ([]Payment, error)
 	ChangeExternalPaymentID(ctx context.Context, ID uuid.UUID, newExternalPaymentID string, newPaymentURL string) error
 	ChangeStatus(ctx context.Context, externalPaymentID string, newStatus int) error
@@ -77,6 +78,20 @@ func (r *paymentRepository) Get(ctx context.Context, ID uuid.UUID) (Payment, err
 			return Payment{}, errors.ErrPaymentNotFound
 		}
 		return Payment{}, fmt.Errorf("get payment by ID: %w", err)
+	}
+
+	return payment, nil
+}
+
+func (r *paymentRepository) GetByExternalPaymentID(ctx context.Context, externalPaymentID string) (Payment, error) {
+	sql := selectPayment + ` WHERE p.external_payment_id = $1;`
+
+	payment, err := scanPayment(r.pool.QueryRow(ctx, sql, externalPaymentID))
+	if err != nil {
+		if errors2.Is(err, pgx.ErrNoRows) {
+			return Payment{}, errors.ErrPaymentNotFound
+		}
+		return Payment{}, fmt.Errorf("get payment by external payment ID: %w", err)
 	}
 
 	return payment, nil

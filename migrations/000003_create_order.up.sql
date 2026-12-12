@@ -11,6 +11,7 @@ CREATE TABLE orders(
     devices_supported INT NOT NULL,
     traffic_limit_gb INT,
     duration_days INT NOT NULL,
+    subscription_url TEXT,
     status INT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ DEFAULT now(),
     updated_at TIMESTAMPTZ DEFAULT now(),

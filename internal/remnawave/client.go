@@ -2,6 +2,8 @@ package remnawave
 
 import (
 	"bytes"
+	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -42,10 +44,10 @@ func NewClient(timeout time.Duration, cfg config.Config) (*Client, error) {
 }
 
 func (c *Client) LoginSuperadmin() (string, error) {
-	atReqData := struct {
-		Username string `json:"username"`
-		Password string `json:"password"`
-	}{c.cfg.Remnawave.AdminUsername, c.cfg.Remnawave.AdminPassword}
+	atReqData := LoginSuperadminRequest{
+		Username: c.cfg.Remnawave.AdminUsername,
+		Password: c.cfg.Remnawave.AdminPassword,
+	}
 	atReqDataJson, err := json.Marshal(atReqData)
 	if err != nil {
 		return "", err
@@ -97,11 +99,7 @@ func (c *Client) IssueAPIToken(accessToken string) (APIToken, error) {
 		return token, nil
 	}
 
-	reqData := struct {
-		Name          string   `json:"name"`
-		ExpiresInDays int      `json:"expiresInDays"`
-		Scopes        []string `json:"scopes"`
-	}{
+	reqData := IssueTokenRequest{
 		Name:          "Token " + time.Now().UTC().Format("2006-01-02 15:04"),
 		ExpiresInDays: 1,
 		Scopes:        []string{"users:read", "users:write"},
@@ -116,7 +114,7 @@ func (c *Client) IssueAPIToken(accessToken string) (APIToken, error) {
 	if err != nil {
 		return APIToken{}, err
 	}
-	c.interceptAdminAuthorization(accessToken, req)
+	c.interceptAuthorization(accessToken, req)
 	c.interceptClientType(req)
 
 	resp, err := c.httpClient.Do(req)
@@ -156,7 +154,7 @@ func (c *Client) GetAPITokens(accessToken string) ([]APIToken, error) {
 	if err != nil {
 		return nil, err
 	}
-	c.interceptAdminAuthorization(accessToken, req)
+	c.interceptAuthorization(accessToken, req)
 	c.interceptClientType(req)
 
 	resp, err := c.httpClient.Do(req)
@@ -203,8 +201,75 @@ func (c *Client) GetAPIToken(id uuid.UUID, accessToken string) (APIToken, error)
 	return token, nil
 }
 
-func (c *Client) interceptAdminAuthorization(accessToken string, request *http.Request) {
-	request.Header.Add("Authorization", "Bearer "+accessToken)
+func (c *Client) CreateUser(
+	ctx context.Context,
+	orderID uuid.UUID,
+	trafficLimitGB int,
+	expireAt time.Time,
+	telegramID int64,
+	hwidDeviceLimit int,
+) (string, error) {
+	username := base64.RawURLEncoding.EncodeToString(orderID[:])
+	reqData := CreateUserRequest{
+		Username:          username,
+		Status:            Active,
+		TrafficLimitBytes: int64(trafficLimitGB) * 1024 * 1024 * 1024,
+		ExpireAt:          expireAt,
+		TelegramID:        telegramID,
+		HWIDDeviceLimit:   hwidDeviceLimit,
+	}
+	reqJSON, err := json.Marshal(reqData)
+	if err != nil {
+		return "", err
+	}
+
+	subscriptionURL, err := c.userSubscriptionURL(ctx, http.MethodPost, "/api/users", bytes.NewReader(reqJSON), http.StatusCreated)
+	if err == nil {
+		return subscriptionURL, nil
+	}
+
+	// A previous attempt may have created the user before the URL was saved.
+	subscriptionURL, lookupErr := c.userSubscriptionURL(ctx, http.MethodGet, "/api/users/by-username/"+username, nil, http.StatusOK)
+	if lookupErr != nil {
+		return "", err
+	}
+	return subscriptionURL, nil
+}
+
+func (c *Client) userSubscriptionURL(ctx context.Context, method, endpoint string, body io.Reader, expectedStatus int) (string, error) {
+	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+endpoint, body)
+	if err != nil {
+		return "", err
+	}
+	c.interceptAuthorization(c.apiToken.Token, req)
+	c.interceptClientType(req)
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != expectedStatus {
+		return "", c.handleError(resp)
+	}
+
+	var result struct {
+		Response struct {
+			SubscriptionURL string `json:"subscriptionUrl"`
+		} `json:"response"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return "", err
+	}
+	if result.Response.SubscriptionURL == "" {
+		return "", errors.New("remnawave response is missing subscription URL")
+	}
+	return result.Response.SubscriptionURL, nil
+}
+
+func (c *Client) interceptAuthorization(token string, request *http.Request) {
+	request.Header.Add("Authorization", "Bearer "+token)
 }
 
 func (c *Client) interceptClientType(request *http.Request) {

@@ -75,5 +75,6 @@ func toOrder(m order.Order) Order {
 		CreatedAt:         m.CreatedAt,
 		UpdatedAt:         m.UpdatedAt,
 		PaidAt:            m.PaidAt,
+		SubscriptionURL:   m.SubscriptionURL,
 	}
 }

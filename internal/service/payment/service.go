@@ -6,29 +6,38 @@ import (
 
 	"github.com/xueaaaa/mikata-vpn/internal/errors"
 	"github.com/xueaaaa/mikata-vpn/internal/payment_gateway"
+	"github.com/xueaaaa/mikata-vpn/internal/remnawave"
+	"github.com/xueaaaa/mikata-vpn/internal/repository/order"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/payment"
 )
 
 type PaymentService interface {
 	Create(ctx context.Context, orderID uuid.UUID, userID uuid.UUID) (uuid.UUID, string, error)
 	Get(ctx context.Context, ID uuid.UUID) (Payment, error)
+	GetByExternalPaymentID(ctx context.Context, externalPaymentID string) (Payment, error)
 	GetForOrder(ctx context.Context, orderID uuid.UUID) ([]Payment, error)
 	ChangeExternalPaymentID(ctx context.Context, ID uuid.UUID, newExternalPaymentID string, newPaymentURL string) error
 	ApplyWebhook(ctx context.Context, externalPaymentID string, status PaymentStatus) error
 }
 
 type paymentService struct {
-	repository payment.PaymentRepository
-	pgRegistry *payment_gateway.PaymentGatewayRegistry
+	paymentRepository payment.PaymentRepository
+	orderRepository   order.OrderRepository
+	pgRegistry        *payment_gateway.PaymentGatewayRegistry
+	remnawaveClient   *remnawave.Client
 }
 
 func NewService(
-	repository payment.PaymentRepository,
+	paymentRepository payment.PaymentRepository,
+	orderRepository order.OrderRepository,
 	pgRegistry *payment_gateway.PaymentGatewayRegistry,
+	remnawaveClient *remnawave.Client,
 ) PaymentService {
 	return &paymentService{
-		repository: repository,
-		pgRegistry: pgRegistry,
+		paymentRepository: paymentRepository,
+		orderRepository:   orderRepository,
+		pgRegistry:        pgRegistry,
+		remnawaveClient:   remnawaveClient,
 	}
 }
 
@@ -37,7 +46,7 @@ func (s *paymentService) Create(
 	orderID uuid.UUID,
 	userID uuid.UUID,
 ) (uuid.UUID, string, error) {
-	paymentId, err := s.repository.Create(ctx, orderID, userID)
+	paymentId, err := s.paymentRepository.Create(ctx, orderID, userID)
 	if err != nil {
 		return uuid.Nil(), "", err
 	}
@@ -78,7 +87,16 @@ func (s *paymentService) Create(
 }
 
 func (s *paymentService) Get(ctx context.Context, ID uuid.UUID) (Payment, error) {
-	dbModel, err := s.repository.Get(ctx, ID)
+	dbModel, err := s.paymentRepository.Get(ctx, ID)
+	if err != nil {
+		return Payment{}, err
+	}
+
+	return toPayment(dbModel), nil
+}
+
+func (s *paymentService) GetByExternalPaymentID(ctx context.Context, externalPaymentID string) (Payment, error) {
+	dbModel, err := s.paymentRepository.GetByExternalPaymentID(ctx, externalPaymentID)
 	if err != nil {
 		return Payment{}, err
 	}
@@ -87,7 +105,7 @@ func (s *paymentService) Get(ctx context.Context, ID uuid.UUID) (Payment, error)
 }
 
 func (s *paymentService) GetForOrder(ctx context.Context, orderID uuid.UUID) ([]Payment, error) {
-	dbModels, err := s.repository.GetForOrder(ctx, orderID)
+	dbModels, err := s.paymentRepository.GetForOrder(ctx, orderID)
 	if err != nil {
 		return nil, err
 	}
@@ -106,11 +124,49 @@ func (s *paymentService) ChangeExternalPaymentID(
 	newExternalPaymentID string,
 	newPaymentURL string,
 ) error {
-	return s.repository.ChangeExternalPaymentID(ctx, ID, newExternalPaymentID, newPaymentURL)
+	return s.paymentRepository.ChangeExternalPaymentID(ctx, ID, newExternalPaymentID, newPaymentURL)
 }
 
 func (s *paymentService) ApplyWebhook(ctx context.Context, externalPaymentID string, status PaymentStatus) error {
-	return s.repository.ChangeStatus(ctx, externalPaymentID, int(status))
+	err := s.paymentRepository.ChangeStatus(ctx, externalPaymentID, int(status))
+	if err != nil {
+		return err
+	}
+	if status != PaymentPaid {
+		return nil
+	}
+
+	p, err := s.GetByExternalPaymentID(ctx, externalPaymentID)
+	if err != nil {
+		return err
+	}
+
+	o, err := s.orderRepository.Get(ctx, p.OrderID)
+	if err != nil {
+		return err
+	}
+	if o.SubscriptionURL != nil || o.PaidAt == nil {
+		return nil
+	}
+
+	var trafficLimitGB int
+	if o.TrafficLimitGB != nil {
+		trafficLimitGB = *o.TrafficLimitGB
+	}
+
+	subscriptionURL, err := s.remnawaveClient.CreateUser(
+		ctx,
+		o.ID,
+		trafficLimitGB,
+		o.PaidAt.AddDate(0, 0, o.DurationDays),
+		o.TelegramID,
+		o.DevicesSupported,
+	)
+	if err != nil {
+		return err
+	}
+
+	return s.orderRepository.SaveSubscriptionURL(ctx, o.ID, subscriptionURL)
 }
 
 func toPayment(m payment.Payment) Payment {

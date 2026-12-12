@@ -92,6 +92,7 @@ func NewRouter(
 
 			r.Post("/", order.Create)
 			r.Post("/pay", order.Pay)
+			r.Get("/", order.Get)
 		})
 
 		r.Post("/webhooks/payments/{provider}", order.HandleWebhook)
