@@ -21,7 +21,7 @@ type OrderRepository interface {
 	) (uuid.UUID, error)
 	Get(ctx context.Context, ID uuid.UUID) (Order, error)
 	GetForUser(ctx context.Context, userID uuid.UUID) ([]Order, error)
-	SaveSubscriptionURL(ctx context.Context, ID uuid.UUID, subscriptionURL string) error
+	SaveSubscription(ctx context.Context, ID uuid.UUID, remnawaveID int, subscriptionURL string) error
 }
 
 type orderRepository struct {
@@ -80,7 +80,7 @@ func (r *orderRepository) Create(
 }
 
 const selectOrder = `SELECT o.id, o.user_id, u.telegram_id, o.plan_id, o.payment_provider_id, o.price, o.currency,
-			o.devices_supported, o.traffic_limit_gb, o.duration_days, o.status, o.created_at, o.updated_at, o.paid_at, o.subscription_url
+			o.devices_supported, o.traffic_limit_gb, o.duration_days, o.status, o.created_at, o.updated_at, o.paid_at, o.subscription_url, o.remnawave_id
 			FROM orders o
 			JOIN users u ON u.id = o.user_id`
 
@@ -125,11 +125,14 @@ func (r *orderRepository) GetForUser(ctx context.Context, userID uuid.UUID) ([]O
 	return orders, nil
 }
 
-func (r *orderRepository) SaveSubscriptionURL(ctx context.Context, ID uuid.UUID, subscriptionURL string) error {
-	sql := `UPDATE orders SET subscription_url = COALESCE(subscription_url, $1) WHERE id = $2;`
-	tag, err := r.pool.Exec(ctx, sql, subscriptionURL, ID)
+func (r *orderRepository) SaveSubscription(ctx context.Context, ID uuid.UUID, remnawaveID int, subscriptionURL string) error {
+	sql := `UPDATE orders
+			SET remnawave_id = COALESCE(remnawave_id, $1),
+			    subscription_url = COALESCE(subscription_url, $2)
+			WHERE id = $3;`
+	tag, err := r.pool.Exec(ctx, sql, remnawaveID, subscriptionURL, ID)
 	if err != nil {
-		return fmt.Errorf("save subscription URL: %w", err)
+		return fmt.Errorf("save subscription: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
 		return errors.ErrOrderNotFound
@@ -155,6 +158,7 @@ func scanOrder(row pgx.Row) (Order, error) {
 		&order.UpdatedAt,
 		&order.PaidAt,
 		&order.SubscriptionURL,
+		&order.RemnawaveID,
 	)
 	return order, err
 }

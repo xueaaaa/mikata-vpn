@@ -23,4 +23,5 @@ type Order struct {
 	UpdatedAt         time.Time
 	PaidAt            *time.Time
 	SubscriptionURL   *string
+	RemnawaveID       *int
 }

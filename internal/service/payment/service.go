@@ -154,8 +154,7 @@ func (s *paymentService) ApplyWebhook(ctx context.Context, externalPaymentID str
 		trafficLimitGB = *o.TrafficLimitGB
 	}
 
-	subscriptionURL, err := s.remnawaveClient.CreateUser(
-		ctx,
+	remnawaveID, subscriptionURL, err := s.remnawaveClient.CreateUser(
 		o.ID,
 		trafficLimitGB,
 		o.PaidAt.AddDate(0, 0, o.DurationDays),
@@ -166,7 +165,7 @@ func (s *paymentService) ApplyWebhook(ctx context.Context, externalPaymentID str
 		return err
 	}
 
-	return s.orderRepository.SaveSubscriptionURL(ctx, o.ID, subscriptionURL)
+	return s.orderRepository.SaveSubscription(ctx, o.ID, remnawaveID, subscriptionURL)
 }
 
 func toPayment(m payment.Payment) Payment {

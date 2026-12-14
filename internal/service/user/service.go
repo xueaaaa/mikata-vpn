@@ -4,6 +4,8 @@ import (
 	"context"
 	"uuid"
 
+	"github.com/xueaaaa/mikata-vpn/internal/remnawave"
+	"github.com/xueaaaa/mikata-vpn/internal/repository/order"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/user"
 )
 
@@ -17,25 +19,33 @@ type UserService interface {
 }
 
 type userService struct {
-	repository user.UserRepository
+	userRepository  user.UserRepository
+	orderRepository order.OrderRepository
+	remnawaveClient *remnawave.Client
 }
 
-func NewService(repository user.UserRepository) UserService {
+func NewService(
+	userRepository user.UserRepository,
+	orderRepository order.OrderRepository,
+	remnawaveClient *remnawave.Client,
+) UserService {
 	return &userService{
-		repository: repository,
+		userRepository:  userRepository,
+		orderRepository: orderRepository,
+		remnawaveClient: remnawaveClient,
 	}
 }
 
 func (s *userService) Create(ctx context.Context, telegramID int64, username *string) (uuid.UUID, error) {
-	return s.repository.Create(ctx, telegramID, username)
+	return s.userRepository.Create(ctx, telegramID, username)
 }
 
 func (s *userService) CreateAdmin(ctx context.Context, telegramID int64, username *string) (uuid.UUID, error) {
-	return s.repository.CreateAdmin(ctx, telegramID, username)
+	return s.userRepository.CreateAdmin(ctx, telegramID, username)
 }
 
 func (s *userService) Get(ctx context.Context, telegramID int64) (User, error) {
-	dbModel, err := s.repository.Get(ctx, telegramID)
+	dbModel, err := s.userRepository.Get(ctx, telegramID)
 	if err != nil {
 		return User{}, err
 	}
@@ -51,13 +61,44 @@ func (s *userService) Get(ctx context.Context, telegramID int64) (User, error) {
 }
 
 func (s *userService) ChangeUsername(ctx context.Context, telegramID int64, newUsername string) error {
-	return s.repository.ChangeUsername(ctx, telegramID, newUsername)
+	return s.userRepository.ChangeUsername(ctx, telegramID, newUsername)
 }
 
 func (s *userService) Block(ctx context.Context, telegramID int64, blocked bool) error {
-	return s.repository.Block(ctx, telegramID, blocked)
+	err := s.userRepository.Block(ctx, telegramID, blocked)
+	if err != nil {
+		return err
+	}
+
+	u, err := s.Get(ctx, telegramID)
+	if err != nil {
+		return err
+	}
+
+	orders, err := s.orderRepository.GetForUser(ctx, u.ID)
+	if err != nil {
+		return err
+	}
+
+	for _, o := range orders {
+		if o.RemnawaveID != nil {
+			if blocked {
+				err = s.remnawaveClient.DisableUser(*o.RemnawaveID)
+				if err != nil {
+					return err
+				}
+			} else {
+				err = s.remnawaveClient.EnableUser(*o.RemnawaveID)
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	return nil
 }
 
 func (s *userService) Delete(ctx context.Context, telegramID int64) error {
-	return s.repository.Delete(ctx, telegramID)
+	return s.userRepository.Delete(ctx, telegramID)
 }

@@ -6,6 +6,7 @@ CREATE TABLE orders(
         REFERENCES plans(id),
     payment_provider_id UUID NOT NULL
         REFERENCES payment_providers(id),
+    remnawave_id INT UNIQUE,
     price NUMERIC(20, 6) NOT NULL,
     currency VARCHAR(3) NOT NULL,
     devices_supported INT NOT NULL,

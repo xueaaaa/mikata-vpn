@@ -63,7 +63,6 @@ func main() {
 	if err != nil {
 		log.Fatalf("error occurred: %s", err)
 	}
-	_, _ = remnawaveClient.LoginSuperadmin() // TODO: temp
 
 	// Registering repositories
 	userRepo := user.NewRepository(pool)
@@ -74,7 +73,7 @@ func main() {
 	paymentRepo := payment.NewRepository(pool)
 
 	// Registering services
-	userService := user2.NewService(userRepo)
+	userService := user2.NewService(userRepo, orderRepo, remnawaveClient)
 	ppService := payment_provider2.NewService(ppRepo)
 	registry := payment_gateway.NewRegistry(ppService)
 	planService := plan2.NewService(planRepo)

@@ -2,13 +2,14 @@ package remnawave
 
 import (
 	"bytes"
-	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
+	"sync"
 	"time"
 	"uuid"
 
@@ -19,6 +20,7 @@ type Client struct {
 	httpClient *http.Client
 	cfg        config.Config
 	baseURL    string
+	tokenMu    sync.Mutex
 	apiToken   APIToken
 }
 
@@ -29,16 +31,9 @@ func NewClient(timeout time.Duration, cfg config.Config) (*Client, error) {
 		baseURL:    cfg.Remnawave.URL,
 	}
 
-	accessToken, err := client.LoginSuperadmin()
-	if err != nil {
+	if _, err := client.IssueAPIToken(); err != nil {
 		return nil, err
 	}
-
-	token, err := client.IssueAPIToken(accessToken)
-	if err != nil {
-		return nil, err
-	}
-	client.apiToken = token
 
 	return client, nil
 }
@@ -87,15 +82,28 @@ func (c *Client) LoginSuperadmin() (string, error) {
 	return atRespData.Response.AccessToken, nil
 }
 
-// IssueAPIToken returns the first valid token or creates a new one if none exist
-func (c *Client) IssueAPIToken(accessToken string) (APIToken, error) {
-	token, err := c.GetAPIToken(c.cfg.Remnawave.APITokenUUID, accessToken)
+// IssueAPIToken returns the current valid token or issues a new one.
+func (c *Client) IssueAPIToken() (APIToken, error) {
+	c.tokenMu.Lock()
+	defer c.tokenMu.Unlock()
+
+	if c.apiToken.Valid() {
+		return c.apiToken, nil
+	}
+
+	accessToken, err := c.LoginSuperadmin()
+	if err != nil {
+		return APIToken{}, err
+	}
+
+	token, err := c.getAPIToken(c.cfg.Remnawave.APITokenUUID, accessToken)
 	if err != nil {
 		return APIToken{}, err
 	}
 
 	if token.Valid() && c.cfg.Remnawave.APIToken != "" {
 		token.Token = c.cfg.Remnawave.APIToken
+		c.apiToken = token
 		return token, nil
 	}
 
@@ -146,10 +154,19 @@ func (c *Client) IssueAPIToken(accessToken string) (APIToken, error) {
 		return APIToken{}, err
 	}
 
+	c.apiToken = token
 	return token, nil
 }
 
-func (c *Client) GetAPITokens(accessToken string) ([]APIToken, error) {
+func (c *Client) GetAPITokens() ([]APIToken, error) {
+	accessToken, err := c.LoginSuperadmin()
+	if err != nil {
+		return nil, err
+	}
+	return c.getAPITokens(accessToken)
+}
+
+func (c *Client) getAPITokens(accessToken string) ([]APIToken, error) {
 	req, err := http.NewRequest(http.MethodGet, c.baseURL+"/api/tokens", nil)
 	if err != nil {
 		return nil, err
@@ -185,8 +202,16 @@ func (c *Client) GetAPITokens(accessToken string) ([]APIToken, error) {
 	return result.Response.Tokens, nil
 }
 
-func (c *Client) GetAPIToken(id uuid.UUID, accessToken string) (APIToken, error) {
-	tokens, err := c.GetAPITokens(accessToken)
+func (c *Client) GetAPIToken(id uuid.UUID) (APIToken, error) {
+	accessToken, err := c.LoginSuperadmin()
+	if err != nil {
+		return APIToken{}, err
+	}
+	return c.getAPIToken(id, accessToken)
+}
+
+func (c *Client) getAPIToken(id uuid.UUID, accessToken string) (APIToken, error) {
+	tokens, err := c.getAPITokens(accessToken)
 	if err != nil {
 		return APIToken{}, err
 	}
@@ -202,13 +227,12 @@ func (c *Client) GetAPIToken(id uuid.UUID, accessToken string) (APIToken, error)
 }
 
 func (c *Client) CreateUser(
-	ctx context.Context,
 	orderID uuid.UUID,
 	trafficLimitGB int,
 	expireAt time.Time,
 	telegramID int64,
 	hwidDeviceLimit int,
-) (string, error) {
+) (int, string, error) {
 	username := base64.RawURLEncoding.EncodeToString(orderID[:])
 	reqData := CreateUserRequest{
 		Username:          username,
@@ -220,52 +244,99 @@ func (c *Client) CreateUser(
 	}
 	reqJSON, err := json.Marshal(reqData)
 	if err != nil {
-		return "", err
+		return -1, "", err
 	}
 
-	subscriptionURL, err := c.userSubscriptionURL(ctx, http.MethodPost, "/api/users", bytes.NewReader(reqJSON), http.StatusCreated)
+	id, subscriptionURL, err := c.userSubscription(http.MethodPost, "/api/users", bytes.NewReader(reqJSON), http.StatusCreated)
 	if err == nil {
-		return subscriptionURL, nil
+		return id, subscriptionURL, nil
 	}
 
-	// A previous attempt may have created the user before the URL was saved.
-	subscriptionURL, lookupErr := c.userSubscriptionURL(ctx, http.MethodGet, "/api/users/by-username/"+username, nil, http.StatusOK)
+	id, subscriptionURL, lookupErr := c.userSubscription(http.MethodGet, "/api/users/by-username/"+username, nil, http.StatusOK)
 	if lookupErr != nil {
-		return "", err
+		return -1, "", err
 	}
-	return subscriptionURL, nil
+	return id, subscriptionURL, nil
 }
 
-func (c *Client) userSubscriptionURL(ctx context.Context, method, endpoint string, body io.Reader, expectedStatus int) (string, error) {
-	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+endpoint, body)
+func (c *Client) userSubscription(method, endpoint string, body io.Reader, expectedStatus int) (int, string, error) {
+	req, err := http.NewRequest(method, c.baseURL+endpoint, body)
 	if err != nil {
-		return "", err
+		return -1, "", err
 	}
-	c.interceptAuthorization(c.apiToken.Token, req)
-	c.interceptClientType(req)
-
-	resp, err := c.httpClient.Do(req)
+	resp, err := c.doAPIRequest(req)
 	if err != nil {
-		return "", err
+		return -1, "", err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != expectedStatus {
-		return "", c.handleError(resp)
+		return -1, "", c.handleError(resp)
 	}
 
 	var result struct {
 		Response struct {
+			ID              int    `json:"id"`
 			SubscriptionURL string `json:"subscriptionUrl"`
 		} `json:"response"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
-		return "", err
+		return -1, "", err
 	}
 	if result.Response.SubscriptionURL == "" {
-		return "", errors.New("remnawave response is missing subscription URL")
+		return -1, "", errors.New("remnawave response is missing subscription URL")
 	}
-	return result.Response.SubscriptionURL, nil
+	return result.Response.ID, result.Response.SubscriptionURL, nil
+}
+
+func (c *Client) DisableUser(userID int) error {
+	req, err := http.NewRequest(http.MethodPost,
+		c.baseURL+"/api/users/"+strconv.Itoa(userID)+"/actions/disable",
+		nil)
+	if err != nil {
+		return err
+	}
+
+	resp, err := c.doAPIRequest(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return c.handleError(resp)
+	}
+
+	return nil
+}
+
+func (c *Client) EnableUser(userID int) error {
+	req, err := http.NewRequest(http.MethodPost,
+		c.baseURL+"/api/users/"+strconv.Itoa(userID)+"/actions/enable",
+		nil)
+	if err != nil {
+		return err
+	}
+
+	resp, err := c.doAPIRequest(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return c.handleError(resp)
+	}
+
+	return nil
+}
+
+func (c *Client) doAPIRequest(req *http.Request) (*http.Response, error) {
+	token, err := c.IssueAPIToken()
+	if err != nil {
+		return nil, err
+	}
+	c.interceptAuthorization(token.Token, req)
+	c.interceptClientType(req)
+	return c.httpClient.Do(req)
 }
 
 func (c *Client) interceptAuthorization(token string, request *http.Request) {
