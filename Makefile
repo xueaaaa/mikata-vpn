@@ -1,6 +1,6 @@
 include .env
 
-.PHONY: up down restart logs ps db-shell migrate-up migrate-down test vet check
+.PHONY: up down restart logs ps db-shell migrate-up migrate-down test vet check ngrok
 
 up:
 	docker compose up --build -d
@@ -9,10 +9,10 @@ down:
 	docker compose down
 
 restart:
-	docker compose restart backend
+	docker compose restart backend bot
 
 logs:
-	docker compose logs -f backend
+	docker compose logs -f backend bot
 
 ps:
 	docker compose ps -a
@@ -31,5 +31,8 @@ test:
 
 vet:
 	go vet ./...
+
+ngrok:
+	ngrok http 8081 --url https://clump-oink-ambiance.ngrok-free.dev
 
 check: test vet

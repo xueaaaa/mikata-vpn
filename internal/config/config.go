@@ -15,6 +15,7 @@ type Config struct {
 	Postgres     postgres
 	DefaultAdmin defaultAdmin
 	Remnawave    remnawave
+	TelegramBot  telegramBot
 }
 
 type server struct {
@@ -44,6 +45,12 @@ type remnawave struct {
 	APITokenUUID  uuid.UUID
 }
 
+type telegramBot struct {
+	Addr        string
+	Token       string
+	WebhookAddr string
+}
+
 func Load() (Config, error) {
 	err := godotenv.Load()
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -67,6 +74,9 @@ func Load() (Config, error) {
 		"REMNAWAVE_URL",
 		"REMNAWAVE_API_TOKEN",
 		"REMNAWAVE_API_TOKEN_UUID",
+		"TELEGRAM_BOT_ADDRESS",
+		"TELEGRAM_API_TOKEN",
+		"TELEGRAM_WEBHOOK_ADDRESS",
 	} {
 		if value, ok := os.LookupEnv(key); ok && value != "" {
 			env[key] = value
@@ -108,6 +118,15 @@ func Load() (Config, error) {
 	}
 	if _, ok := env["REMNAWAVE_URL"]; !ok {
 		return Config{}, errors.New("REMNAWAVE_URL is required")
+	}
+	if _, ok := env["TELEGRAM_BOT_ADDRESS"]; !ok {
+		return Config{}, errors.New("TELEGRAM_BOT_ADDRESS is required")
+	}
+	if _, ok := env["TELEGRAM_API_TOKEN"]; !ok {
+		return Config{}, errors.New("TELEGRAM_API_TOKEN is required")
+	}
+	if _, ok := env["TELEGRAM_WEBHOOK_ADDRESS"]; !ok {
+		return Config{}, errors.New("TELEGRAM_WEBHOOK_ADDRESS is required")
 	}
 
 	rhTimeout, err := time.ParseDuration(env["SERVER_READ_HEADER_TIMEOUT"])
@@ -171,6 +190,11 @@ func Load() (Config, error) {
 			URL:           env["REMNAWAVE_URL"],
 			APIToken:      env["REMNAWAVE_API_TOKEN"],
 			APITokenUUID:  tokenID,
+		},
+		telegramBot{
+			Addr:        env["TELEGRAM_BOT_ADDRESS"],
+			Token:       env["TELEGRAM_API_TOKEN"],
+			WebhookAddr: env["TELEGRAM_WEBHOOK_ADDRESS"],
 		},
 	}, nil
 }
