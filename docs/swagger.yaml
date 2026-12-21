@@ -1,0 +1,1672 @@
+basePath: /api
+definitions:
+  errors.ErrorResponse:
+    properties:
+      message:
+        type: string
+      timestamp:
+        type: string
+    type: object
+  order.CreateOrderRequestDTO:
+    properties:
+      payment_provider_id:
+        type: string
+      plan_id:
+        type: string
+    required:
+    - payment_provider_id
+    - plan_id
+    type: object
+  order.CreateOrderResponseDTO:
+    properties:
+      id:
+        type: string
+    type: object
+  order.GetOrderRequestDTO:
+    properties:
+      id:
+        type: string
+    required:
+    - id
+    type: object
+  order.MockWebhookRequest:
+    properties:
+      amount:
+        type: string
+      currency:
+        type: string
+      payment_id:
+        type: string
+      status:
+        type: string
+    type: object
+  order.Order:
+    properties:
+      created_at:
+        type: string
+      currency:
+        type: string
+      devices_supported:
+        type: integer
+      duration_days:
+        type: integer
+      id:
+        type: string
+      paid_at:
+        type: string
+      payment_provider_id:
+        type: string
+      plan_id:
+        type: string
+      price:
+        type: string
+      status:
+        $ref: '#/definitions/order.OrderStatus'
+      subscription_url:
+        type: string
+      traffic_limit_gb:
+        type: integer
+      updated_at:
+        type: string
+      user_id:
+        type: string
+    type: object
+  order.OrderStatus:
+    enum:
+    - 0
+    - 1
+    - 2
+    - 3
+    type: integer
+    x-enum-varnames:
+    - OrderPending
+    - OrderPaid
+    - OrderCancelled
+    - OrderExpired
+  order.PayRequestDTO:
+    properties:
+      order_id:
+        type: string
+    required:
+    - order_id
+    type: object
+  order.PayResponseDTO:
+    properties:
+      internal_payment_id:
+        type: string
+      payment_url:
+        type: string
+    type: object
+  payment_provider.ChangeActivePaymentProviderRequestDTO:
+    properties:
+      code:
+        maxLength: 50
+        minLength: 3
+        type: string
+      is_active:
+        type: boolean
+    required:
+    - code
+    - is_active
+    type: object
+  payment_provider.ChangeNamePaymentProviderRequestDTO:
+    properties:
+      code:
+        maxLength: 50
+        minLength: 3
+        type: string
+      new_name:
+        type: string
+    required:
+    - code
+    - new_name
+    type: object
+  payment_provider.CreatePaymentProviderRequestDTO:
+    properties:
+      code:
+        maxLength: 50
+        minLength: 3
+        type: string
+      is_active:
+        type: boolean
+      name:
+        maxLength: 255
+        type: string
+    required:
+    - code
+    - name
+    type: object
+  payment_provider.CreatePaymentProviderResponseDTO:
+    properties:
+      id:
+        type: string
+    type: object
+  payment_provider.DeletePaymentProviderDTO:
+    properties:
+      code:
+        maxLength: 50
+        minLength: 3
+        type: string
+    required:
+    - code
+    type: object
+  payment_provider.GetPaymentProviderRequestDTO:
+    properties:
+      code:
+        maxLength: 50
+        minLength: 3
+        type: string
+    required:
+    - code
+    type: object
+  payment_provider.PaymentProvider:
+    properties:
+      code:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      is_active:
+        type: boolean
+      name:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  plan.ChangeActivePlanRequestDTO:
+    properties:
+      id:
+        type: string
+      is_active:
+        type: boolean
+    required:
+    - id
+    - is_active
+    type: object
+  plan.ChangeDescriptionPlanRequestDTO:
+    properties:
+      id:
+        type: string
+      new_description:
+        type: string
+    required:
+    - id
+    type: object
+  plan.ChangeDevicesSupportedPlanRequestDTO:
+    properties:
+      id:
+        type: string
+      new_devices_supported:
+        maximum: 100
+        type: integer
+    required:
+    - id
+    - new_devices_supported
+    type: object
+  plan.ChangeDurationPlanRequestDTO:
+    properties:
+      id:
+        type: string
+      new_duration_days:
+        maximum: 106751
+        type: integer
+    required:
+    - id
+    - new_duration_days
+    type: object
+  plan.ChangeNamePlanRequestDTO:
+    properties:
+      id:
+        type: string
+      new_name:
+        maxLength: 255
+        minLength: 3
+        type: string
+    required:
+    - id
+    - new_name
+    type: object
+  plan.ChangeTrafficLimitPlanRequestDTO:
+    properties:
+      id:
+        type: string
+      new_traffic_limit_gb:
+        maximum: 2147483647
+        type: integer
+    required:
+    - id
+    type: object
+  plan.CreatePlanRequestDTO:
+    properties:
+      description:
+        type: string
+      devices_supported:
+        maximum: 100
+        type: integer
+      duration_days:
+        maximum: 106751
+        type: integer
+      is_active:
+        type: boolean
+      name:
+        maxLength: 255
+        minLength: 3
+        type: string
+      traffic_limit_gb:
+        maximum: 2147483647
+        type: integer
+    required:
+    - devices_supported
+    - duration_days
+    - name
+    type: object
+  plan.CreatePlanResponseDTO:
+    properties:
+      id:
+        type: string
+    type: object
+  plan.DeletePlanRequestDTO:
+    properties:
+      id:
+        type: string
+    required:
+    - id
+    type: object
+  plan.GetPlanRequestDTO:
+    properties:
+      id:
+        type: string
+    required:
+    - id
+    type: object
+  plan.Plan:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      devices_supported:
+        type: integer
+      duration:
+        type: integer
+      id:
+        type: string
+      is_active:
+        type: boolean
+      name:
+        type: string
+      traffic_limit:
+        type: integer
+      updated_at:
+        type: string
+    type: object
+  plan_payment_provider.ChangeActivePlanPaymentProviderRequestDTO:
+    properties:
+      id:
+        type: string
+      is_active:
+        type: boolean
+    required:
+    - id
+    - is_active
+    type: object
+  plan_payment_provider.ChangeCurrencyPlanPaymentProviderRequestDTO:
+    properties:
+      id:
+        type: string
+      new_currency:
+        type: string
+    required:
+    - id
+    - new_currency
+    type: object
+  plan_payment_provider.ChangePricePlanPaymentProviderRequestDTO:
+    properties:
+      id:
+        type: string
+      new_price:
+        type: string
+    required:
+    - id
+    - new_price
+    type: object
+  plan_payment_provider.CreatePlanPaymentProviderRequestDTO:
+    properties:
+      currency:
+        type: string
+      is_active:
+        type: boolean
+      payment_provider_id:
+        type: string
+      plan_id:
+        type: string
+      price:
+        type: string
+    required:
+    - currency
+    - payment_provider_id
+    - plan_id
+    - price
+    type: object
+  plan_payment_provider.CreatePlanPaymentProviderResponseDTO:
+    properties:
+      id:
+        type: string
+    type: object
+  plan_payment_provider.DeletePlanPaymentProviderRequestDTO:
+    properties:
+      id:
+        type: string
+    required:
+    - id
+    type: object
+  plan_payment_provider.GetForPlanPlanPaymentProviderRequestDTO:
+    properties:
+      plan_id:
+        type: string
+    required:
+    - plan_id
+    type: object
+  plan_payment_provider.GetPlanPaymentProviderRequestDTO:
+    properties:
+      id:
+        type: string
+    required:
+    - id
+    type: object
+  plan_payment_provider.PlanPaymentProvider:
+    properties:
+      created_at:
+        type: string
+      currency:
+        type: string
+      id:
+        type: string
+      is_active:
+        type: boolean
+      payment_provider_id:
+        type: string
+      plan_id:
+        type: string
+      price:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  user.AccessLevel:
+    enum:
+    - 0
+    - 1
+    type: integer
+    x-enum-varnames:
+    - Default
+    - Admin
+  user.BlockRequestDTO:
+    properties:
+      blocked:
+        type: boolean
+      telegram_id:
+        type: integer
+    required:
+    - blocked
+    - telegram_id
+    type: object
+  user.ChangeUsernameRequestDTO:
+    properties:
+      new_username:
+        maxLength: 32
+        minLength: 5
+        type: string
+      telegram_id:
+        type: integer
+    required:
+    - new_username
+    - telegram_id
+    type: object
+  user.CreateUserRequestDTO:
+    properties:
+      telegram_id:
+        type: integer
+      username:
+        maxLength: 32
+        minLength: 5
+        type: string
+    required:
+    - telegram_id
+    type: object
+  user.CreateUserResponseDTO:
+    properties:
+      id:
+        type: string
+    type: object
+  user.DeleteUserRequestDTO:
+    properties:
+      telegram_id:
+        type: integer
+    required:
+    - telegram_id
+    type: object
+  user.GetUserRequestDTO:
+    properties:
+      telegram_id:
+        type: integer
+    required:
+    - telegram_id
+    type: object
+  user.User:
+    properties:
+      access_level:
+        $ref: '#/definitions/user.AccessLevel'
+      blocked:
+        type: boolean
+      created_at:
+        type: string
+      id:
+        type: string
+      telegram_id:
+        type: integer
+      username:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: REST API for Mikata VPN.
+  title: Mikata VPN API
+  version: "1.0"
+paths:
+  /order/:
+    get:
+      consumes:
+      - application/json
+      description: This endpoint reads a JSON request body. Browser-based Swagger
+        UI cannot send GET bodies; use an HTTP client such as curl.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/order.GetOrderRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/order.Order'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Get an order
+      tags:
+      - Orders
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/order.CreateOrderRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/order.CreateOrderResponseDTO'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "422":
+          description: Unprocessable entity
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Create an order
+      tags:
+      - Orders
+  /order/pay:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/order.PayRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/order.PayResponseDTO'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Initiate order payment
+      tags:
+      - Orders
+  /payment-provider/:
+    delete:
+      consumes:
+      - application/json
+      description: Requires administrator access.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/payment_provider.DeletePaymentProviderDTO'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Delete a payment provider
+      tags:
+      - Payment Providers
+    get:
+      consumes:
+      - application/json
+      description: This endpoint reads a JSON request body. Browser-based Swagger
+        UI cannot send GET bodies; use an HTTP client such as curl.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/payment_provider.GetPaymentProviderRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/payment_provider.PaymentProvider'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Get a payment provider
+      tags:
+      - Payment Providers
+    post:
+      consumes:
+      - application/json
+      description: Requires administrator access.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/payment_provider.CreatePaymentProviderRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/payment_provider.CreatePaymentProviderResponseDTO'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Create a payment provider
+      tags:
+      - Payment Providers
+  /payment-provider/active:
+    patch:
+      consumes:
+      - application/json
+      description: Requires administrator access.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/payment_provider.ChangeActivePaymentProviderRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Change provider active status
+      tags:
+      - Payment Providers
+  /payment-provider/name:
+    patch:
+      consumes:
+      - application/json
+      description: Requires administrator access.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/payment_provider.ChangeNamePaymentProviderRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Change provider name
+      tags:
+      - Payment Providers
+  /plan-payment-provider/:
+    delete:
+      consumes:
+      - application/json
+      description: Requires administrator access.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/plan_payment_provider.DeletePlanPaymentProviderRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Delete a plan payment provider
+      tags:
+      - Plan Payment Providers
+    get:
+      consumes:
+      - application/json
+      description: This endpoint reads a JSON request body. Browser-based Swagger
+        UI cannot send GET bodies; use an HTTP client such as curl.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/plan_payment_provider.GetPlanPaymentProviderRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/plan_payment_provider.PlanPaymentProvider'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Get a plan payment provider
+      tags:
+      - Plan Payment Providers
+    post:
+      consumes:
+      - application/json
+      description: Requires administrator access.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/plan_payment_provider.CreatePlanPaymentProviderRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/plan_payment_provider.CreatePlanPaymentProviderResponseDTO'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Create a plan payment provider
+      tags:
+      - Plan Payment Providers
+  /plan-payment-provider/active:
+    patch:
+      consumes:
+      - application/json
+      description: Requires administrator access.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/plan_payment_provider.ChangeActivePlanPaymentProviderRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Change active status
+      tags:
+      - Plan Payment Providers
+  /plan-payment-provider/currency:
+    patch:
+      consumes:
+      - application/json
+      description: Requires administrator access.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/plan_payment_provider.ChangeCurrencyPlanPaymentProviderRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Change currency
+      tags:
+      - Plan Payment Providers
+  /plan-payment-provider/plan:
+    get:
+      consumes:
+      - application/json
+      description: This endpoint reads a JSON request body. Browser-based Swagger
+        UI cannot send GET bodies; use an HTTP client such as curl.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/plan_payment_provider.GetForPlanPlanPaymentProviderRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/plan_payment_provider.PlanPaymentProvider'
+            type: array
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Get payment providers for a plan
+      tags:
+      - Plan Payment Providers
+  /plan-payment-provider/price:
+    patch:
+      consumes:
+      - application/json
+      description: Requires administrator access.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/plan_payment_provider.ChangePricePlanPaymentProviderRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Change price
+      tags:
+      - Plan Payment Providers
+  /plan/:
+    delete:
+      consumes:
+      - application/json
+      description: Requires administrator access.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/plan.DeletePlanRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Delete a plan
+      tags:
+      - Plans
+    get:
+      consumes:
+      - application/json
+      description: This endpoint reads a JSON request body. Browser-based Swagger
+        UI cannot send GET bodies; use an HTTP client such as curl.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/plan.GetPlanRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/plan.Plan'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Get a plan
+      tags:
+      - Plans
+    post:
+      consumes:
+      - application/json
+      description: Requires administrator access.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/plan.CreatePlanRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/plan.CreatePlanResponseDTO'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Create a plan
+      tags:
+      - Plans
+  /plan/active:
+    patch:
+      consumes:
+      - application/json
+      description: Requires administrator access.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/plan.ChangeActivePlanRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Change plan active status
+      tags:
+      - Plans
+  /plan/all:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/plan.Plan'
+            type: array
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Get all plans
+      tags:
+      - Plans
+  /plan/description:
+    patch:
+      consumes:
+      - application/json
+      description: Requires administrator access.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/plan.ChangeDescriptionPlanRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Change plan description
+      tags:
+      - Plans
+  /plan/devices:
+    patch:
+      consumes:
+      - application/json
+      description: Requires administrator access.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/plan.ChangeDevicesSupportedPlanRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Change supported devices
+      tags:
+      - Plans
+  /plan/duration:
+    patch:
+      consumes:
+      - application/json
+      description: Requires administrator access.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/plan.ChangeDurationPlanRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Change plan duration
+      tags:
+      - Plans
+  /plan/name:
+    patch:
+      consumes:
+      - application/json
+      description: Requires administrator access.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/plan.ChangeNamePlanRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Change plan name
+      tags:
+      - Plans
+  /plan/traffic:
+    patch:
+      consumes:
+      - application/json
+      description: Requires administrator access.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/plan.ChangeTrafficLimitPlanRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Change traffic limit
+      tags:
+      - Plans
+  /user/:
+    delete:
+      consumes:
+      - application/json
+      description: Allowed for the target user or an administrator.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/user.DeleteUserRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Delete a user
+      tags:
+      - Users
+    get:
+      consumes:
+      - application/json
+      description: This endpoint reads a JSON request body. Browser-based Swagger
+        UI cannot send GET bodies; use an HTTP client such as curl. Allowed for the
+        target user or an administrator.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/user.GetUserRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/user.User'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Get a user
+      tags:
+      - Users
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/user.CreateUserRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/user.CreateUserResponseDTO'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      summary: Create a user
+      tags:
+      - Users
+  /user/block:
+    patch:
+      consumes:
+      - application/json
+      description: Requires an administrator acting on another user.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/user.BlockRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Change user blocked status
+      tags:
+      - Users
+  /user/username:
+    patch:
+      consumes:
+      - application/json
+      description: Allowed for the target user or an administrator.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/user.ChangeUsernameRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Change username
+      tags:
+      - Users
+  /webhooks/payments/{provider}:
+    post:
+      consumes:
+      - application/json
+      description: Payload depends on the provider. The currently registered mock
+        provider expects the documented JSON fields.
+      parameters:
+      - description: Payment provider code
+        in: path
+        name: provider
+        required: true
+        type: string
+      - description: Mock provider webhook payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/order.MockWebhookRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Webhook processed
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      summary: Handle payment webhook
+      tags:
+      - Webhooks
+securityDefinitions:
+  TelegramAuth:
+    in: header
+    name: X-Telegram-ID
+    type: apiKey
+swagger: "2.0"

@@ -24,6 +24,13 @@ func (r *paymentProviderRepositoryMock) Create(_ context.Context, code string, _
 	return uuid.Max(), nil
 }
 
+func (r *paymentProviderRepositoryMock) GetByID(ctx context.Context, id uuid.UUID) (repository.PaymentProvider, error) {
+	if id != uuid.Max() {
+		return repository.PaymentProvider{}, domain.ErrPaymentProviderNotFound
+	}
+	return r.Get(ctx, "yookassa")
+}
+
 func (r *paymentProviderRepositoryMock) Get(_ context.Context, code string) (repository.PaymentProvider, error) {
 	if code == "missing" {
 		return repository.PaymentProvider{}, domain.ErrPaymentProviderNotFound

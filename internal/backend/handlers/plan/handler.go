@@ -44,6 +44,20 @@ func NewHandler(
 	}
 }
 
+// Create godoc
+// @Summary Create a plan
+// @Description Requires administrator access.
+// @Tags Plans
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body CreatePlanRequestDTO true "Request body"
+// @Success 201 {object} CreatePlanResponseDTO
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 "Forbidden (middleware may return plain text)"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /plan/ [post]
 func (h *planHandler) Create(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -102,6 +116,21 @@ func (h *planHandler) Create(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// Get godoc
+// @Summary Get a plan
+// @Description This endpoint reads a JSON request body. Browser-based Swagger UI cannot send GET bodies; use an HTTP client such as curl.
+// @Tags Plans
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body GetPlanRequestDTO true "Request body"
+// @Success 200 {object} plan.Plan
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /plan/ [get]
 func (h *planHandler) Get(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -149,6 +178,16 @@ func (h *planHandler) Get(w http.ResponseWriter, r *http.Request) {
 	util.WriteResponse(w, http.StatusOK, plan)
 }
 
+// GetAll godoc
+// @Summary Get all plans
+// @Tags Plans
+// @Produce json
+// @Security TelegramAuth
+// @Success 200 {array} plan.Plan
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 "Forbidden (middleware may return plain text)"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /plan/all [get]
 func (h *planHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 	plans, err := h.service.GetAll(r.Context())
 	if err != nil {
@@ -160,6 +199,21 @@ func (h *planHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 	util.WriteResponse(w, http.StatusOK, plans)
 }
 
+// ChangeName godoc
+// @Summary Change plan name
+// @Description Requires administrator access.
+// @Tags Plans
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body ChangeNamePlanRequestDTO true "Request body"
+// @Success 204 "No content"
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /plan/name [patch]
 func (h *planHandler) ChangeName(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -207,6 +261,21 @@ func (h *planHandler) ChangeName(w http.ResponseWriter, r *http.Request) {
 	util.WriteResponse(w, http.StatusNoContent, nil)
 }
 
+// ChangeDescription godoc
+// @Summary Change plan description
+// @Description Requires administrator access.
+// @Tags Plans
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body ChangeDescriptionPlanRequestDTO true "Request body"
+// @Success 204 "No content"
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /plan/description [patch]
 func (h *planHandler) ChangeDescription(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -254,6 +323,21 @@ func (h *planHandler) ChangeDescription(w http.ResponseWriter, r *http.Request) 
 	util.WriteResponse(w, http.StatusNoContent, nil)
 }
 
+// ChangeDevicesSupported godoc
+// @Summary Change supported devices
+// @Description Requires administrator access.
+// @Tags Plans
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body ChangeDevicesSupportedPlanRequestDTO true "Request body"
+// @Success 204 "No content"
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /plan/devices [patch]
 func (h *planHandler) ChangeDevicesSupported(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -301,6 +385,21 @@ func (h *planHandler) ChangeDevicesSupported(w http.ResponseWriter, r *http.Requ
 	util.WriteResponse(w, http.StatusNoContent, nil)
 }
 
+// ChangeTrafficLimit godoc
+// @Summary Change traffic limit
+// @Description Requires administrator access.
+// @Tags Plans
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body ChangeTrafficLimitPlanRequestDTO true "Request body"
+// @Success 204 "No content"
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /plan/traffic [patch]
 func (h *planHandler) ChangeTrafficLimit(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -348,6 +447,21 @@ func (h *planHandler) ChangeTrafficLimit(w http.ResponseWriter, r *http.Request)
 	util.WriteResponse(w, http.StatusNoContent, nil)
 }
 
+// ChangeDuration godoc
+// @Summary Change plan duration
+// @Description Requires administrator access.
+// @Tags Plans
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body ChangeDurationPlanRequestDTO true "Request body"
+// @Success 204 "No content"
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /plan/duration [patch]
 func (h *planHandler) ChangeDuration(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -395,6 +509,21 @@ func (h *planHandler) ChangeDuration(w http.ResponseWriter, r *http.Request) {
 	util.WriteResponse(w, http.StatusNoContent, nil)
 }
 
+// ChangeActive godoc
+// @Summary Change plan active status
+// @Description Requires administrator access.
+// @Tags Plans
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body ChangeActivePlanRequestDTO true "Request body"
+// @Success 204 "No content"
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /plan/active [patch]
 func (h *planHandler) ChangeActive(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -442,6 +571,21 @@ func (h *planHandler) ChangeActive(w http.ResponseWriter, r *http.Request) {
 	util.WriteResponse(w, http.StatusNoContent, nil)
 }
 
+// Delete godoc
+// @Summary Delete a plan
+// @Description Requires administrator access.
+// @Tags Plans
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body DeletePlanRequestDTO true "Request body"
+// @Success 204 "No content"
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /plan/ [delete]
 func (h *planHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 

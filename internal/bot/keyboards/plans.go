@@ -1,10 +1,13 @@
 package keyboards
 
 import (
+	"slices"
+
 	"github.com/mymmrac/telego"
 	tu "github.com/mymmrac/telego/telegoutil"
 	"github.com/xueaaaa/mikata-vpn/internal/bot/api_client"
 	"github.com/xueaaaa/mikata-vpn/internal/bot/util"
+	"github.com/xueaaaa/mikata-vpn/internal/service/plan"
 )
 
 func PlansKeyboard(apiClient *api_client.APIClient, telegramID int64) *telego.InlineKeyboardMarkup {
@@ -12,6 +15,10 @@ func PlansKeyboard(apiClient *api_client.APIClient, telegramID int64) *telego.In
 	if err != nil {
 		return nil
 	}
+
+	slices.DeleteFunc(plans, func(p plan.Plan) bool {
+		return !p.IsActive
+	})
 
 	buttons := make([]telego.InlineKeyboardButton, len(plans))
 	for i, p := range plans {

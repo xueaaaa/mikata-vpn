@@ -2,68 +2,59 @@ package locales
 
 import (
 	"embed"
-	"log"
+	"io/fs"
+	"strings"
 
+	"github.com/nicksnyder/go-i18n/v2/i18n"
+	"golang.org/x/text/language"
 	"gopkg.in/yaml.v3"
 )
 
 //go:embed *.locale.yml
 var localeFiles embed.FS
 
-type LocaleCode string
-
-const (
-	Ru LocaleCode = "ru"
-)
-
-type Locale struct {
-	Messages `yaml:",inline"`
-	Buttons  `yaml:",inline"`
-	Units    `yaml:",inline"`
-}
-
-type Messages struct {
-	Welcome        string `yaml:"welcome"`
-	Buy            string `yaml:"buy"`
-	UnknownCommand string `yaml:"unknown_command"`
-}
-
-type Buttons struct {
-	Buy string `yaml:"buy_button"`
-}
-
-type Units struct {
-	GB string `yaml:"gb"`
-}
-
-var locales map[LocaleCode]Locale
+var bundle = i18n.NewBundle(language.Russian)
 
 func init() {
-	locales = make(map[LocaleCode]Locale)
-
-	ruLoc, err := load(Ru)
+	bundle.RegisterUnmarshalFunc("yml", yaml.Unmarshal)
+	files, err := fs.Glob(localeFiles, "*.locale.yml")
 	if err != nil {
-		log.Fatalf("error occurred: %s", err)
+		panic(err)
 	}
-
-	locales[Ru] = ruLoc
+	for _, file := range files {
+		data, err := localeFiles.ReadFile(file)
+		if err != nil {
+			panic(err)
+		}
+		code := strings.TrimSuffix(file, ".locale.yml")
+		if _, err := bundle.ParseMessageFileBytes(data, code+".yml"); err != nil {
+			panic(err)
+		}
+	}
 }
 
-func Get(code LocaleCode) (Locale, bool) {
-	loc, ok := locales[code]
-	return loc, ok
+type Locale struct {
+	localizer *i18n.Localizer
 }
 
-func load(code LocaleCode) (Locale, error) {
-	data, err := localeFiles.ReadFile(string(code) + ".locale.yml")
-	if err != nil {
-		return Locale{}, err
-	}
+func Get(code string) Locale {
+	return Locale{i18n.NewLocalizer(bundle, code)}
+}
 
-	var loc Locale
-	if err := yaml.Unmarshal(data, &loc); err != nil {
-		return Locale{}, err
-	}
+func (l Locale) Text(id string) string {
+	return l.localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: id})
+}
 
-	return loc, nil
+func (l Locale) Plural(id string, count int) string {
+	return l.localizer.MustLocalize(&i18n.LocalizeConfig{
+		MessageID:   id,
+		PluralCount: count,
+	})
+}
+
+func (l Locale) Template(id string, data any) string {
+	return l.localizer.MustLocalize(&i18n.LocalizeConfig{
+		MessageID:    id,
+		TemplateData: data,
+	})
 }

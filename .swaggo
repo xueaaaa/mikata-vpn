@@ -1,0 +1,3 @@
+replace uuid.UUID string
+replace decimal.Decimal string
+replace time.Duration int64

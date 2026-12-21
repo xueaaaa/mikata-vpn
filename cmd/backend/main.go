@@ -35,6 +35,13 @@ import (
 	user2 "github.com/xueaaaa/mikata-vpn/internal/service/user"
 )
 
+// @title Mikata VPN API
+// @version 1.0
+// @description REST API for Mikata VPN.
+// @BasePath /api
+// @securityDefinitions.apikey TelegramAuth
+// @in header
+// @name X-Telegram-ID
 func main() {
 	ctx := context.Background()
 

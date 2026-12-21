@@ -6,10 +6,8 @@ import (
 	"github.com/xueaaaa/mikata-vpn/internal/bot/locales"
 )
 
-func DefaultKeyboard() *telego.ReplyKeyboardMarkup {
-	loc, _ := locales.Get(locales.Ru)
-
-	buyButton := tu.KeyboardButton(loc.Buttons.Buy)
+func DefaultKeyboard(loc locales.Locale) *telego.ReplyKeyboardMarkup {
+	buyButton := tu.KeyboardButton(loc.Text("buy_button"))
 
 	buyButton.Style = "success"
 

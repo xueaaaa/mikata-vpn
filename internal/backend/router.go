@@ -2,6 +2,8 @@ package backend
 
 import (
 	"github.com/go-chi/chi/v5"
+	httpSwagger "github.com/swaggo/http-swagger/v2"
+	_ "github.com/xueaaaa/mikata-vpn/docs"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/order"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/payment_provider"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan"
@@ -20,6 +22,10 @@ func NewRouter(
 	order order.OrderHandler,
 ) chi.Router {
 	r := chi.NewRouter()
+
+	r.Get("/swagger/*", httpSwagger.Handler(
+		httpSwagger.URL("/swagger/doc.json"),
+	))
 
 	r.Route("/api", func(r chi.Router) {
 		r.Route("/user", func(r chi.Router) {

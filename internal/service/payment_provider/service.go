@@ -10,6 +10,7 @@ import (
 type PaymentProviderService interface {
 	Create(ctx context.Context, code string, name string, isActive bool) (uuid.UUID, error)
 	Get(ctx context.Context, code string) (PaymentProvider, error)
+	GetByID(ctx context.Context, ID uuid.UUID) (PaymentProvider, error)
 	ChangeName(ctx context.Context, code string, newName string) error
 	ChangeActive(ctx context.Context, code string, isActive bool) error
 	Delete(ctx context.Context, code string) error
@@ -30,7 +31,14 @@ func (s *paymentProviderService) Create(ctx context.Context, code string, name s
 }
 
 func (s *paymentProviderService) Get(ctx context.Context, code string) (PaymentProvider, error) {
-	dbModel, err := s.repository.Get(ctx, code)
+	return toPaymentProvider(s.repository.Get(ctx, code))
+}
+
+func (s *paymentProviderService) GetByID(ctx context.Context, ID uuid.UUID) (PaymentProvider, error) {
+	return toPaymentProvider(s.repository.GetByID(ctx, ID))
+}
+
+func toPaymentProvider(dbModel payment_provider.PaymentProvider, err error) (PaymentProvider, error) {
 	if err != nil {
 		return PaymentProvider{}, err
 	}

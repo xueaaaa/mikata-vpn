@@ -15,6 +15,7 @@ import (
 type PaymentProviderRepository interface {
 	Create(ctx context.Context, code string, name string, isActive bool) (uuid.UUID, error)
 	Get(ctx context.Context, code string) (PaymentProvider, error)
+	GetByID(ctx context.Context, ID uuid.UUID) (PaymentProvider, error)
 	ChangeName(ctx context.Context, code string, newName string) error
 	ChangeActive(ctx context.Context, code string, isActive bool) error
 	Delete(ctx context.Context, code string) error
@@ -56,8 +57,20 @@ func (r *paymentProviderRepository) Get(ctx context.Context, code string) (Payme
 			FROM payment_providers
 			WHERE code = $1;`
 
+	return scanPaymentProvider(r.pool.QueryRow(ctx, sql, code))
+}
+
+func (r *paymentProviderRepository) GetByID(ctx context.Context, ID uuid.UUID) (PaymentProvider, error) {
+	sql := `SELECT id, code, name, is_active, created_at, updated_at
+			FROM payment_providers
+			WHERE id = $1;`
+
+	return scanPaymentProvider(r.pool.QueryRow(ctx, sql, ID))
+}
+
+func scanPaymentProvider(row pgx.Row) (PaymentProvider, error) {
 	var pp PaymentProvider
-	err := r.pool.QueryRow(ctx, sql, code).Scan(
+	err := row.Scan(
 		&pp.ID,
 		&pp.Code,
 		&pp.Name,

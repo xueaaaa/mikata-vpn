@@ -13,6 +13,7 @@ import (
 	_default "github.com/xueaaaa/mikata-vpn/internal/bot/handlers/default"
 	"github.com/xueaaaa/mikata-vpn/internal/bot/handlers/plan"
 	"github.com/xueaaaa/mikata-vpn/internal/bot/locales"
+	"github.com/xueaaaa/mikata-vpn/internal/bot/util"
 	"github.com/xueaaaa/mikata-vpn/internal/config"
 )
 
@@ -37,8 +38,6 @@ func New(ctx context.Context, cfg config.Config) (*Bot, error) {
 }
 
 func (b *Bot) Run(ctx context.Context) error {
-	loc, _ := locales.Get(locales.Ru) // TODO: must be changed in the future
-
 	err := b.bot.SetWebhook(ctx, &telego.SetWebhookParams{
 		URL:         b.cfg.TelegramBot.WebhookAddr,
 		SecretToken: b.bot.SecretToken(),
@@ -87,7 +86,14 @@ func (b *Bot) Run(ctx context.Context) error {
 	bh.Handle(defHandler.Start, th.CommandEqual("start"))
 	bh.Handle(defHandler.Default, th.AnyCommand())
 
-	bh.Handle(planHandler.Buy, th.TextEqual(loc.Buttons.Buy))
+	bh.Handle(planHandler.Buy, func(ctx context.Context, update telego.Update) bool {
+		if update.Message == nil || update.Message.From == nil {
+			return false
+		}
+		loc := locales.Get(update.Message.From.LanguageCode)
+		return th.TextEqual(loc.Text("buy_button"))(ctx, update)
+	})
+	bh.Handle(planHandler.View, th.CallbackDataPrefix(string(util.ViewPlan)))
 
 	err = bh.Start()
 	if err != nil {

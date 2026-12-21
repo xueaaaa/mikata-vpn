@@ -32,6 +32,17 @@ func (s *paymentProviderServiceMock) Create(_ context.Context, code string, _ st
 	return uuid.Max(), nil
 }
 
+func (s *paymentProviderServiceMock) GetByID(ctx context.Context, id uuid.UUID) (payment_provider.PaymentProvider, error) {
+	switch id.String() {
+	case uuid.Max().String():
+		return s.Get(ctx, "yookassa")
+	case "00000000-0000-0000-0000-000000000001":
+		return s.Get(ctx, "missing")
+	default:
+		return s.Get(ctx, "internal")
+	}
+}
+
 func (s *paymentProviderServiceMock) Get(_ context.Context, code string) (payment_provider.PaymentProvider, error) {
 	if code == "missing" {
 		return payment_provider.PaymentProvider{}, errors.ErrPaymentProviderNotFound
@@ -182,7 +193,7 @@ func TestPaymentProviderHandler_Create_MissingName(t *testing.T) {
 
 func TestPaymentProviderHandler_Get(t *testing.T) {
 	_, handler := setupHandler(t)
-	r := httptest.NewRequest(http.MethodGet, "/api/payment-provider", strings.NewReader(`{"code":"yookassa"}`))
+	r := httptest.NewRequest(http.MethodGet, "/api/payment-provider", strings.NewReader(`{"id":"ffffffff-ffff-ffff-ffff-ffffffffffff"}`))
 	w := httptest.NewRecorder()
 	handler.Get(w, r)
 	if w.Code != http.StatusOK {
@@ -208,21 +219,21 @@ func TestPaymentProviderHandler_Get(t *testing.T) {
 
 func TestPaymentProviderHandler_Get_InvalidJSON(t *testing.T) {
 	_, handler := setupHandler(t)
-	r := httptest.NewRequest(http.MethodGet, "/api/payment-provider", strings.NewReader(`{"code":"yookassa",}`))
+	r := httptest.NewRequest(http.MethodGet, "/api/payment-provider", strings.NewReader(`{"id":"ffffffff-ffff-ffff-ffff-ffffffffffff",}`))
 	w := httptest.NewRecorder()
 	handler.Get(w, r)
 	assertErrorResponse(t, w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
 }
 
-func TestPaymentProviderHandler_Get_InvalidCode(t *testing.T) {
+func TestPaymentProviderHandler_Get_InvalidID(t *testing.T) {
 	_, handler := setupHandler(t)
-	r := httptest.NewRequest(http.MethodGet, "/api/payment-provider", strings.NewReader(`{"code":"ab"}`))
+	r := httptest.NewRequest(http.MethodGet, "/api/payment-provider", strings.NewReader(`{"id":"ab"}`))
 	w := httptest.NewRecorder()
 	handler.Get(w, r)
 	assertErrorResponse(t, w, http.StatusBadRequest, "")
 }
 
-func TestPaymentProviderHandler_Get_MissingCode(t *testing.T) {
+func TestPaymentProviderHandler_Get_MissingID(t *testing.T) {
 	_, handler := setupHandler(t)
 	r := httptest.NewRequest(http.MethodGet, "/api/payment-provider", strings.NewReader(`{}`))
 	w := httptest.NewRecorder()
@@ -232,7 +243,7 @@ func TestPaymentProviderHandler_Get_MissingCode(t *testing.T) {
 
 func TestPaymentProviderHandler_Get_PaymentProviderNotFound(t *testing.T) {
 	_, handler := setupHandler(t)
-	r := httptest.NewRequest(http.MethodGet, "/api/payment-provider", strings.NewReader(`{"code":"missing"}`))
+	r := httptest.NewRequest(http.MethodGet, "/api/payment-provider", strings.NewReader(`{"id":"00000000-0000-0000-0000-000000000001"}`))
 	w := httptest.NewRecorder()
 	handler.Get(w, r)
 	assertErrorResponse(t, w, http.StatusNotFound, errors.ErrPaymentProviderNotFound.Error())
@@ -240,7 +251,7 @@ func TestPaymentProviderHandler_Get_PaymentProviderNotFound(t *testing.T) {
 
 func TestPaymentProviderHandler_Get_InternalError(t *testing.T) {
 	_, handler := setupHandler(t)
-	r := httptest.NewRequest(http.MethodGet, "/api/payment-provider", strings.NewReader(`{"code":"internal"}`))
+	r := httptest.NewRequest(http.MethodGet, "/api/payment-provider", strings.NewReader(`{"id":"00000000-0000-0000-0000-000000000002"}`))
 	w := httptest.NewRecorder()
 	handler.Get(w, r)
 	assertErrorResponse(t, w, http.StatusInternalServerError, errors.ErrInternalServerError.Error())

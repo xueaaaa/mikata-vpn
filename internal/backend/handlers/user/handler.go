@@ -40,6 +40,17 @@ func NewHandler(
 	}
 }
 
+// Create godoc
+// @Summary Create a user
+// @Tags Users
+// @Accept json
+// @Produce json
+// @Param request body CreateUserRequestDTO true "Request body"
+// @Success 201 {object} CreateUserResponseDTO
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 409 {object} errors.ErrorResponse "Conflict"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error"
+// @Router /user/ [post]
 func (h *userHandler) Create(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -89,6 +100,21 @@ func (h *userHandler) Create(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// Get godoc
+// @Summary Get a user
+// @Description This endpoint reads a JSON request body. Browser-based Swagger UI cannot send GET bodies; use an HTTP client such as curl. Allowed for the target user or an administrator.
+// @Tags Users
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body GetUserRequestDTO true "Request body"
+// @Success 200 {object} user.User
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 {object} errors.ErrorResponse "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /user/ [get]
 func (h *userHandler) Get(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -142,6 +168,21 @@ func (h *userHandler) Get(w http.ResponseWriter, r *http.Request) {
 	util.WriteResponse(w, http.StatusOK, user)
 }
 
+// ChangeUsername godoc
+// @Summary Change username
+// @Description Allowed for the target user or an administrator.
+// @Tags Users
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body ChangeUsernameRequestDTO true "Request body"
+// @Success 204 "No content"
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 {object} errors.ErrorResponse "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /user/username [patch]
 func (h *userHandler) ChangeUsername(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -195,6 +236,21 @@ func (h *userHandler) ChangeUsername(w http.ResponseWriter, r *http.Request) {
 	util.WriteResponse(w, http.StatusNoContent, nil)
 }
 
+// Block godoc
+// @Summary Change user blocked status
+// @Description Requires an administrator acting on another user.
+// @Tags Users
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body BlockRequestDTO true "Request body"
+// @Success 204 "No content"
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 {object} errors.ErrorResponse "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /user/block [patch]
 func (h *userHandler) Block(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -248,6 +304,21 @@ func (h *userHandler) Block(w http.ResponseWriter, r *http.Request) {
 	util.WriteResponse(w, http.StatusNoContent, nil)
 }
 
+// Delete godoc
+// @Summary Delete a user
+// @Description Allowed for the target user or an administrator.
+// @Tags Users
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body DeleteUserRequestDTO true "Request body"
+// @Success 204 "No content"
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 {object} errors.ErrorResponse "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /user/ [delete]
 func (h *userHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 

@@ -48,6 +48,20 @@ func NewHandler(
 	}
 }
 
+// Create godoc
+// @Summary Create an order
+// @Tags Orders
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body CreateOrderRequestDTO true "Request body"
+// @Success 201 {object} CreateOrderResponseDTO
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 "Forbidden (middleware may return plain text)"
+// @Failure 422 {object} errors.ErrorResponse "Unprocessable entity"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /order/ [post]
 func (h *orderHandler) Create(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -100,6 +114,21 @@ func (h *orderHandler) Create(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// Get godoc
+// @Summary Get an order
+// @Description This endpoint reads a JSON request body. Browser-based Swagger UI cannot send GET bodies; use an HTTP client such as curl.
+// @Tags Orders
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body GetOrderRequestDTO true "Request body"
+// @Success 200 {object} order.Order
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 {object} errors.ErrorResponse "Unauthorized (middleware may return plain text)"
+// @Failure 403 "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /order/ [get]
 func (h *orderHandler) Get(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -157,6 +186,20 @@ func (h *orderHandler) Get(w http.ResponseWriter, r *http.Request) {
 	util.WriteResponse(w, http.StatusOK, o)
 }
 
+// Pay godoc
+// @Summary Initiate order payment
+// @Tags Orders
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body PayRequestDTO true "Request body"
+// @Success 201 {object} PayResponseDTO
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /order/pay [post]
 func (h *orderHandler) Pay(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -211,6 +254,19 @@ func (h *orderHandler) Pay(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// HandleWebhook godoc
+// @Summary Handle payment webhook
+// @Description Payload depends on the provider. The currently registered mock provider expects the documented JSON fields.
+// @Tags Webhooks
+// @Accept json
+// @Produce json
+// @Param provider path string true "Payment provider code"
+// @Param request body MockWebhookRequest true "Mock provider webhook payload"
+// @Success 200 "Webhook processed"
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error"
+// @Router /webhooks/payments/{provider} [post]
 func (h *orderHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 	providerCode := chi.URLParam(r, "provider")
 	gateway, ok := h.pgRegistry.Get(providerCode)

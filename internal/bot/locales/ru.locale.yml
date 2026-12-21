@@ -4,9 +4,19 @@ welcome: |
 buy: |
   Пожалуйста, выберите ниже любой из доступных тарифов, 
   чтобы прочитать подробную информацию и перейти к оплате.
+days:
+  one: "{{.PluralCount}} день"
+  few: "{{.PluralCount}} дня"
+  many: "{{.PluralCount}} дней"
+  other: "{{.PluralCount}} дня"
+plan_description: |-
+  🔲    <b>{{.Name}}</b>
 
-buy_button: 💳 Купить
+  {{.Description}}
 
+  📊    Трафик: {{if .TrafficLimitGB}}{{.TrafficLimitGB}} ГБ{{else}}без ограничений{{end}}
+  📅    Срок действия: {{.Duration}}
+  📱    Количество устройств: {{.Devices}}
 unknown_command: Неизвестная команда! Воспользуйтесь доступными командами из меню бота.
 
-gb: ГБ
+buy_button: 💳 Купить

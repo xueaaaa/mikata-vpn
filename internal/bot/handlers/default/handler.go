@@ -20,11 +20,11 @@ func NewHandler(apiClient *api_client.APIClient) *DefaultHandler {
 }
 
 func (h *DefaultHandler) Default(ctx *th.Context, update telego.Update) error {
-	loc, _ := locales.Get(locales.Ru)
+	loc := locales.Get(update.Message.From.LanguageCode)
 
 	_, err := ctx.Bot().SendMessage(ctx, tu.Message(
 		tu.ID(update.Message.Chat.ID),
-		loc.Messages.UnknownCommand,
+		loc.Text("unknown_command"),
 	),
 	)
 
@@ -32,15 +32,15 @@ func (h *DefaultHandler) Default(ctx *th.Context, update telego.Update) error {
 }
 
 func (h *DefaultHandler) Start(ctx *th.Context, update telego.Update) error {
-	loc, _ := locales.Get(locales.Ru)
+	loc := locales.Get(update.Message.From.LanguageCode)
 
 	if err := h.apiClient.CreateUser(*update.Message.From); err != nil {
 		return err
 	}
 
-	msg := tu.Message(tu.ID(update.Message.Chat.ID), loc.Messages.Welcome)
+	msg := tu.Message(tu.ID(update.Message.Chat.ID), loc.Text("welcome"))
 
-	msg.ReplyMarkup = keyboards.DefaultKeyboard()
+	msg.ReplyMarkup = keyboards.DefaultKeyboard(loc)
 	_, err := ctx.Bot().SendMessage(ctx, msg)
 
 	return err

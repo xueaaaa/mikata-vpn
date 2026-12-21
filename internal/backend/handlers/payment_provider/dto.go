@@ -13,7 +13,7 @@ type CreatePaymentProviderResponseDTO struct {
 }
 
 type GetPaymentProviderRequestDTO struct {
-	Code string `json:"code" validate:"required,min=3,max=50"`
+	ID uuid.UUID `json:"id" validate:"required"`
 }
 
 type ChangeNamePaymentProviderRequestDTO struct {

@@ -41,6 +41,22 @@ func NewHandler(
 	}
 }
 
+// Create godoc
+// @Summary Create a plan payment provider
+// @Description Requires administrator access.
+// @Tags Plan Payment Providers
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body CreatePlanPaymentProviderRequestDTO true "Request body"
+// @Success 201 {object} CreatePlanPaymentProviderResponseDTO
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 409 {object} errors.ErrorResponse "Conflict"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /plan-payment-provider/ [post]
 func (h *planPaymentProviderHandler) Create(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -95,6 +111,21 @@ func (h *planPaymentProviderHandler) Create(w http.ResponseWriter, r *http.Reque
 	})
 }
 
+// Get godoc
+// @Summary Get a plan payment provider
+// @Description This endpoint reads a JSON request body. Browser-based Swagger UI cannot send GET bodies; use an HTTP client such as curl.
+// @Tags Plan Payment Providers
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body GetPlanPaymentProviderRequestDTO true "Request body"
+// @Success 200 {object} plan_payment_provider.PlanPaymentProvider
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /plan-payment-provider/ [get]
 func (h *planPaymentProviderHandler) Get(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -142,6 +173,21 @@ func (h *planPaymentProviderHandler) Get(w http.ResponseWriter, r *http.Request)
 	util.WriteResponse(w, http.StatusOK, ppp)
 }
 
+// GetForPlan godoc
+// @Summary Get payment providers for a plan
+// @Description This endpoint reads a JSON request body. Browser-based Swagger UI cannot send GET bodies; use an HTTP client such as curl.
+// @Tags Plan Payment Providers
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body GetForPlanPlanPaymentProviderRequestDTO true "Request body"
+// @Success 200 {array} plan_payment_provider.PlanPaymentProvider
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /plan-payment-provider/plan [get]
 func (h *planPaymentProviderHandler) GetForPlan(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -189,6 +235,21 @@ func (h *planPaymentProviderHandler) GetForPlan(w http.ResponseWriter, r *http.R
 	util.WriteResponse(w, http.StatusOK, ppps)
 }
 
+// ChangePrice godoc
+// @Summary Change price
+// @Description Requires administrator access.
+// @Tags Plan Payment Providers
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body ChangePricePlanPaymentProviderRequestDTO true "Request body"
+// @Success 204 "No content"
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /plan-payment-provider/price [patch]
 func (h *planPaymentProviderHandler) ChangePrice(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -238,6 +299,21 @@ func (h *planPaymentProviderHandler) ChangePrice(w http.ResponseWriter, r *http.
 	util.WriteResponse(w, http.StatusNoContent, nil)
 }
 
+// ChangeCurrency godoc
+// @Summary Change currency
+// @Description Requires administrator access.
+// @Tags Plan Payment Providers
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body ChangeCurrencyPlanPaymentProviderRequestDTO true "Request body"
+// @Success 204 "No content"
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /plan-payment-provider/currency [patch]
 func (h *planPaymentProviderHandler) ChangeCurrency(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -285,6 +361,21 @@ func (h *planPaymentProviderHandler) ChangeCurrency(w http.ResponseWriter, r *ht
 	util.WriteResponse(w, http.StatusNoContent, nil)
 }
 
+// ChangeActive godoc
+// @Summary Change active status
+// @Description Requires administrator access.
+// @Tags Plan Payment Providers
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body ChangeActivePlanPaymentProviderRequestDTO true "Request body"
+// @Success 204 "No content"
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /plan-payment-provider/active [patch]
 func (h *planPaymentProviderHandler) ChangeActive(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
@@ -332,6 +423,21 @@ func (h *planPaymentProviderHandler) ChangeActive(w http.ResponseWriter, r *http
 	util.WriteResponse(w, http.StatusNoContent, nil)
 }
 
+// Delete godoc
+// @Summary Delete a plan payment provider
+// @Description Requires administrator access.
+// @Tags Plan Payment Providers
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body DeletePlanPaymentProviderRequestDTO true "Request body"
+// @Success 204 "No content"
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /plan-payment-provider/ [delete]
 func (h *planPaymentProviderHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 

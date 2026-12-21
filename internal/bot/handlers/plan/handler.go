@@ -1,12 +1,17 @@
 package plan
 
 import (
+	"strings"
+	"time"
+	"uuid"
+
 	"github.com/mymmrac/telego"
 	th "github.com/mymmrac/telego/telegohandler"
 	tu "github.com/mymmrac/telego/telegoutil"
 	"github.com/xueaaaa/mikata-vpn/internal/bot/api_client"
 	"github.com/xueaaaa/mikata-vpn/internal/bot/keyboards"
 	"github.com/xueaaaa/mikata-vpn/internal/bot/locales"
+	"github.com/xueaaaa/mikata-vpn/internal/bot/util"
 )
 
 type PlanHandler struct {
@@ -20,11 +25,46 @@ func NewHandler(apiClient *api_client.APIClient) *PlanHandler {
 }
 
 func (h *PlanHandler) Buy(ctx *th.Context, update telego.Update) error {
-	loc, _ := locales.Get(locales.Ru)
+	loc := locales.Get(update.Message.From.LanguageCode)
 
-	msg := tu.Message(tu.ID(update.Message.Chat.ID), loc.Messages.Buy)
+	msg := tu.Message(tu.ID(update.Message.Chat.ID), loc.Text("buy"))
 	msg.ReplyMarkup = keyboards.PlansKeyboard(h.apiClient, update.Message.From.ID)
 	_, err := ctx.Bot().SendMessage(ctx, msg)
+
+	return err
+}
+
+func (h *PlanHandler) View(ctx *th.Context, update telego.Update) error {
+	query := update.CallbackQuery
+	loc := locales.Get(query.From.LanguageCode)
+	if err := ctx.Bot().AnswerCallbackQuery(ctx, &telego.AnswerCallbackQueryParams{
+		CallbackQueryID: query.ID,
+	}); err != nil {
+		return err
+	}
+
+	planID, err := uuid.Parse(strings.TrimPrefix(query.Data, string(util.ViewPlan)))
+	if err != nil {
+		return err
+	}
+
+	plan, err := h.apiClient.GetPlan(query.From.ID, planID)
+	if err != nil {
+		return err
+	}
+
+	days := int(plan.Duration / (24 * time.Hour))
+	description := loc.Template("plan_description", map[string]any{
+		"Name":           plan.Name,
+		"Description":    plan.Description,
+		"TrafficLimitGB": plan.TrafficLimitGB,
+		"Duration":       loc.Plural("days", days),
+		"Devices":        plan.DevicesSupported,
+	})
+	msg := tu.Message(tu.ID(query.Message.GetChat().ID), description)
+	msg.ParseMode = "HTML"
+	msg.ReplyMarkup = keyboards.PlanKeyboard(h.apiClient, query.From.ID, planID)
+	_, err = ctx.Bot().SendMessage(ctx, msg)
 
 	return err
 }
