@@ -77,6 +77,7 @@ func Load() (Config, error) {
 		"TELEGRAM_BOT_ADDRESS",
 		"TELEGRAM_API_TOKEN",
 		"TELEGRAM_WEBHOOK_ADDRESS",
+		"TELEGRAM_BACKEND_API_TOKEN",
 	} {
 		if value, ok := os.LookupEnv(key); ok && value != "" {
 			env[key] = value

@@ -5,32 +5,40 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"time"
 
 	"github.com/mymmrac/telego"
 	th "github.com/mymmrac/telego/telegohandler"
-	"github.com/xueaaaa/mikata-vpn/internal/bot/handlers"
+	"github.com/xueaaaa/mikata-vpn/internal/bot/api_client"
+	_default "github.com/xueaaaa/mikata-vpn/internal/bot/handlers/default"
+	"github.com/xueaaaa/mikata-vpn/internal/bot/handlers/plan"
+	"github.com/xueaaaa/mikata-vpn/internal/bot/locales"
 	"github.com/xueaaaa/mikata-vpn/internal/config"
 )
 
 type Bot struct {
-	cfg config.Config
-	bot *telego.Bot
-	bh  *th.BotHandler
+	apiClient *api_client.APIClient
+	cfg       config.Config
+	bot       *telego.Bot
+	bh        *th.BotHandler
 }
 
-func New(cfg config.Config) (*Bot, error) {
-	b, err := telego.NewBot(cfg.TelegramBot.Token)
+func New(ctx context.Context, cfg config.Config) (*Bot, error) {
+	b, err := telego.NewBot(cfg.TelegramBot.Token, telego.WithHealthCheck(ctx))
 	if err != nil {
 		return nil, err
 	}
 
 	return &Bot{
-		cfg: cfg,
-		bot: b,
+		apiClient: api_client.NewAPIClient(5*time.Second, cfg),
+		cfg:       cfg,
+		bot:       b,
 	}, nil
 }
 
 func (b *Bot) Run(ctx context.Context) error {
+	loc, _ := locales.Get(locales.Ru) // TODO: must be changed in the future
+
 	err := b.bot.SetWebhook(ctx, &telego.SetWebhookParams{
 		URL:         b.cfg.TelegramBot.WebhookAddr,
 		SecretToken: b.bot.SecretToken(),
@@ -73,7 +81,13 @@ func (b *Bot) Run(ctx context.Context) error {
 		return bhErr
 	}
 
-	bh.Handle(handlers.DefaultHandler, th.AnyCommand())
+	defHandler := _default.NewHandler(b.apiClient)
+	planHandler := plan.NewHandler(b.apiClient)
+
+	bh.Handle(defHandler.Start, th.CommandEqual("start"))
+	bh.Handle(defHandler.Default, th.AnyCommand())
+
+	bh.Handle(planHandler.Buy, th.TextEqual(loc.Buttons.Buy))
 
 	err = bh.Start()
 	if err != nil {

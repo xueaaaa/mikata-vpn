@@ -17,7 +17,23 @@ const (
 )
 
 type Locale struct {
+	Messages `yaml:",inline"`
+	Buttons  `yaml:",inline"`
+	Units    `yaml:",inline"`
+}
+
+type Messages struct {
+	Welcome        string `yaml:"welcome"`
+	Buy            string `yaml:"buy"`
 	UnknownCommand string `yaml:"unknown_command"`
+}
+
+type Buttons struct {
+	Buy string `yaml:"buy_button"`
+}
+
+type Units struct {
+	GB string `yaml:"gb"`
 }
 
 var locales map[LocaleCode]Locale

@@ -16,7 +16,7 @@ func main() {
 		log.Fatalf("error occurred: %s", err)
 	}
 
-	b, err := bot.New(cfg)
+	b, err := bot.New(ctx, cfg)
 	if err != nil {
 		log.Fatalf("error occurred: %s", err)
 	}
