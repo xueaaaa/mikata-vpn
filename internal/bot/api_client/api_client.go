@@ -14,6 +14,7 @@ import (
 	"github.com/mymmrac/telego"
 	"github.com/xueaaaa/mikata-vpn/internal/config"
 	errors2 "github.com/xueaaaa/mikata-vpn/internal/errors"
+	"github.com/xueaaaa/mikata-vpn/internal/service/order"
 	"github.com/xueaaaa/mikata-vpn/internal/service/payment_provider"
 	"github.com/xueaaaa/mikata-vpn/internal/service/plan"
 	"github.com/xueaaaa/mikata-vpn/internal/service/plan_payment_provider"
@@ -164,6 +165,35 @@ func (c *APIClient) GetPaymentProvider(telegramID int64, paymentProviderID uuid.
 	return pp, nil
 }
 
+func (c *APIClient) GetPlanPaymentProvider(telegramID int64, id uuid.UUID) (plan_payment_provider.PlanPaymentProvider, error) {
+	var ppp plan_payment_provider.PlanPaymentProvider
+	body, err := json.Marshal(struct {
+		ID uuid.UUID `json:"id"`
+	}{id})
+	if err != nil {
+		return ppp, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, c.baseURL+"/api/plan-payment-provider", bytes.NewBuffer(body))
+	if err != nil {
+		return ppp, err
+	}
+	c.interceptUserTelegramID(req, telegramID)
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return ppp, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return ppp, c.handleError(resp)
+	}
+
+	err = json.NewDecoder(resp.Body).Decode(&ppp)
+	return ppp, err
+}
+
 func (c *APIClient) GetPlanPaymentProviders(
 	telegramID int64,
 	planID uuid.UUID,
@@ -201,6 +231,86 @@ func (c *APIClient) GetPlanPaymentProviders(
 	}
 
 	return ppps, nil
+}
+
+func (c *APIClient) CreateOrder(
+	telegramID int64,
+	paymentProviderID uuid.UUID,
+	planID uuid.UUID,
+) (uuid.UUID, error) {
+	body := struct {
+		PaymentProviderID uuid.UUID `json:"payment_provider_id"`
+		PlanID            uuid.UUID `json:"plan_id"`
+	}{paymentProviderID, planID}
+	bodyJson, err := json.Marshal(body)
+	if err != nil {
+		return uuid.Nil(), err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, c.baseURL+"/api/order/", bytes.NewBuffer(bodyJson))
+	if err != nil {
+		return uuid.Nil(), err
+	}
+	c.interceptUserTelegramID(req, telegramID)
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return uuid.Nil(), err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusCreated {
+		return uuid.Nil(), c.handleError(resp)
+	}
+
+	var result struct {
+		ID uuid.UUID `json:"id"`
+	}
+	err = json.NewDecoder(resp.Body).Decode(&result)
+	if err != nil {
+		return uuid.Nil(), err
+	}
+
+	return result.ID, nil
+}
+
+func (c *APIClient) GetOrder(telegramID int64, orderID uuid.UUID) (order.Order, error) {
+	body := struct {
+		ID uuid.UUID `json:"id"`
+	}{ID: orderID}
+	bodyJson, err := json.Marshal(body)
+	if err != nil {
+		return order.Order{}, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, c.baseURL+"/api/order/", bytes.NewBuffer(bodyJson))
+	if err != nil {
+		return order.Order{}, err
+	}
+	c.interceptUserTelegramID(req, telegramID)
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return order.Order{}, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return order.Order{}, c.handleError(resp)
+	}
+
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return order.Order{}, err
+	}
+
+	var got order.Order
+	err = json.Unmarshal(data, &got)
+	if err != nil {
+		return order.Order{}, err
+	}
+
+	return got, nil
 }
 
 func (c *APIClient) interceptUserTelegramID(req *http.Request, telegramID int64) {

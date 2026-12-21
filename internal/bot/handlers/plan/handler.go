@@ -74,3 +74,56 @@ func (h *PlanHandler) View(ctx *th.Context, update telego.Update) error {
 
 	return err
 }
+
+func (h *PlanHandler) Order(ctx *th.Context, update telego.Update) error {
+	query := update.CallbackQuery
+	loc := locales.Get(query.From.LanguageCode)
+	if err := ctx.Bot().AnswerCallbackQuery(ctx, &telego.AnswerCallbackQueryParams{
+		CallbackQueryID: query.ID,
+	}); err != nil {
+		return err
+	}
+
+	pppID, err := uuid.Parse(strings.TrimPrefix(query.Data, string(util.CreateOrder)))
+	if err != nil {
+		return err
+	}
+
+	ppp, err := h.apiClient.GetPlanPaymentProvider(query.From.ID, pppID)
+	if err != nil {
+		return err
+	}
+
+	pp, err := h.apiClient.GetPaymentProvider(query.From.ID, ppp.PaymentProviderID)
+	if err != nil {
+		return err
+	}
+
+	plan, err := h.apiClient.GetPlan(query.From.ID, ppp.PlanID)
+	if err != nil {
+		return err
+	}
+
+	orderID, err := h.apiClient.CreateOrder(query.From.ID, ppp.PaymentProviderID, ppp.PlanID)
+	if err != nil {
+		return err
+	}
+
+	ord, err := h.apiClient.GetOrder(query.From.ID, orderID)
+	if err != nil {
+		return err
+	}
+
+	description := loc.Template("order_description", map[string]any{
+		"PlanName":            plan.Name,
+		"PaymentProviderName": pp.Name,
+		"Amount":              ord.Price,
+		"Currency":            ord.Currency,
+	})
+	msg := tu.Message(tu.ID(query.Message.GetChat().ID), description)
+	msg.ParseMode = "HTML"
+	// msg.ReplyMarkup = keyboards.PlanKeyboard(h.apiClient, query.From.ID, planID)
+	_, err = ctx.Bot().SendMessage(ctx, msg)
+
+	return err
+}

@@ -17,6 +17,10 @@ plan_description: |-
   📊    Трафик: {{if .TrafficLimitGB}}{{.TrafficLimitGB}} ГБ{{else}}без ограничений{{end}}
   📅    Срок действия: {{.Duration}}
   📱    Количество устройств: {{.Devices}}
+order_description: |-
+  🛒    <b>Тариф: </b> {{.PlanName}}
+  💳    <b>Способ оплаты: </b> {{.PaymentProviderName}}
+  💵    <b>Сумма: </b> <code>{{.Amount}}</code> {{.Currency}}
 unknown_command: Неизвестная команда! Воспользуйтесь доступными командами из меню бота.
 
 buy_button: 💳 Купить

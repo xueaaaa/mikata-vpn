@@ -29,7 +29,7 @@ func PlanKeyboard(apiClient *api_client.APIClient, telegramID int64, planID uuid
 		}
 
 		buttons[i].Text = pp.Name + " | " + ppp.Price.String() + " " + ppp.Currency
-		buttons[i].CallbackData = string(util.PayPlan) + ppp.ID.String()
+		buttons[i].CallbackData = string(util.CreateOrder) + ppp.ID.String()
 	}
 
 	rows := make([][]telego.InlineKeyboardButton, 0, len(buttons))

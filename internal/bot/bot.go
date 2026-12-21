@@ -94,6 +94,7 @@ func (b *Bot) Run(ctx context.Context) error {
 		return th.TextEqual(loc.Text("buy_button"))(ctx, update)
 	})
 	bh.Handle(planHandler.View, th.CallbackDataPrefix(string(util.ViewPlan)))
+	bh.Handle(planHandler.Order, th.CallbackDataPrefix(string(util.CreateOrder)))
 
 	err = bh.Start()
 	if err != nil {
