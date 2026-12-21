@@ -4,7 +4,7 @@ import "uuid"
 
 type CreateUserRequestDTO struct {
 	TelegramID int64   `json:"telegram_id" validate:"required,gt=0"`
-	Username   *string `json:"username" validate:"omitempty,min=5,max=32"`
+	Username   *string `json:"username" validate:"omitempty,max=32"`
 }
 
 type CreateUserResponseDTO struct {
@@ -17,7 +17,7 @@ type GetUserRequestDTO struct {
 
 type ChangeUsernameRequestDTO struct {
 	TelegramID  int64  `json:"telegram_id" validate:"required,gt=0"`
-	NewUsername string `json:"new_username" validate:"required,min=5,max=32"`
+	NewUsername string `json:"new_username" validate:"required,max=32"`
 }
 
 type BlockRequestDTO struct {

@@ -54,9 +54,15 @@ func (h *PlanHandler) View(ctx *th.Context, update telego.Update) error {
 	}
 
 	days := int(plan.Duration / (24 * time.Hour))
+	var desc string
+	if plan.Description != nil {
+		desc = *plan.Description
+	} else {
+		desc = ""
+	}
 	description := loc.Template("plan_description", map[string]any{
 		"Name":           plan.Name,
-		"Description":    plan.Description,
+		"Description":    desc,
 		"TrafficLimitGB": plan.TrafficLimitGB,
 		"Duration":       loc.Plural("days", days),
 		"Devices":        plan.DevicesSupported,
