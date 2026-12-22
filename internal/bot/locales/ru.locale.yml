@@ -21,6 +21,11 @@ order_description: |-
   🛒    <b>Тариф: </b> {{.PlanName}}
   💳    <b>Способ оплаты: </b> {{.PaymentProviderName}}
   💵    <b>Сумма: </b> <code>{{.Amount}}</code> {{.Currency}}
+payment_description: |-
+  Пожалуйста, перейдите по ссылке для оплаты:
+  <code>{{.URL}}</code>
 unknown_command: Неизвестная команда! Воспользуйтесь доступными командами из меню бота.
 
 buy_button: 💳 Купить
+create_payment_button: 💵 Оплатить
+pay_button: ↪️ Перейти к оплате

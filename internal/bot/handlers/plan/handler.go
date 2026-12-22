@@ -122,7 +122,37 @@ func (h *PlanHandler) Order(ctx *th.Context, update telego.Update) error {
 	})
 	msg := tu.Message(tu.ID(query.Message.GetChat().ID), description)
 	msg.ParseMode = "HTML"
-	// msg.ReplyMarkup = keyboards.PlanKeyboard(h.apiClient, query.From.ID, planID)
+	msg.ReplyMarkup = keyboards.OrderKeyboard(loc, orderID)
+	_, err = ctx.Bot().SendMessage(ctx, msg)
+
+	return err
+}
+
+func (h *PlanHandler) Pay(ctx *th.Context, update telego.Update) error {
+	query := update.CallbackQuery
+	loc := locales.Get(query.From.LanguageCode)
+	if err := ctx.Bot().AnswerCallbackQuery(ctx, &telego.AnswerCallbackQueryParams{
+		CallbackQueryID: query.ID,
+	}); err != nil {
+		return err
+	}
+
+	orderID, err := uuid.Parse(strings.TrimPrefix(query.Data, string(util.CreatePayment)))
+	if err != nil {
+		return err
+	}
+
+	paymentURL, err := h.apiClient.CreatePayment(query.From.ID, orderID)
+	if err != nil {
+		return err
+	}
+
+	description := loc.Template("payment_description", map[string]any{
+		"URL": paymentURL,
+	})
+	msg := tu.Message(tu.ID(query.Message.GetChat().ID), description)
+	msg.ParseMode = "HTML"
+	msg.ReplyMarkup = keyboards.PayKeyboard(loc, paymentURL)
 	_, err = ctx.Bot().SendMessage(ctx, msg)
 
 	return err

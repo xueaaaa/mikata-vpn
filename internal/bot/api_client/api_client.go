@@ -313,6 +313,48 @@ func (c *APIClient) GetOrder(telegramID int64, orderID uuid.UUID) (order.Order, 
 	return got, nil
 }
 
+func (c *APIClient) CreatePayment(telegramID int64, orderID uuid.UUID) (string, error) {
+	body := struct {
+		OrderID uuid.UUID `json:"order_id"`
+	}{orderID}
+	bodyJson, err := json.Marshal(body)
+	if err != nil {
+		return "", err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, c.baseURL+"/api/order/pay", bytes.NewBuffer(bodyJson))
+	if err != nil {
+		return "", err
+	}
+	c.interceptUserTelegramID(req, telegramID)
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusCreated {
+		return "", c.handleError(resp)
+	}
+
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return "", err
+	}
+
+	respData := struct {
+		InternalPaymentID uuid.UUID `json:"internal_payment_id"`
+		PaymentURL        string    `json:"payment_url"`
+	}{}
+	err = json.Unmarshal(data, &respData)
+	if err != nil {
+		return "", err
+	}
+
+	return respData.PaymentURL, err
+}
+
 func (c *APIClient) interceptUserTelegramID(req *http.Request, telegramID int64) {
 	req.Header.Set("X-Telegram-ID", strconv.FormatInt(telegramID, 10))
 }

@@ -8,7 +8,6 @@ import (
 
 func DefaultKeyboard(loc locales.Locale) *telego.ReplyKeyboardMarkup {
 	buyButton := tu.KeyboardButton(loc.Text("buy_button"))
-
 	buyButton.Style = "success"
 
 	return tu.Keyboard(

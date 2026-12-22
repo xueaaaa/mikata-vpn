@@ -1,6 +1,6 @@
 include .env
 
-.PHONY: up down restart logs ps db-shell migrate-up migrate-down test vet check ngrok
+.PHONY: up down restart logs ps db-shell migrate-up migrate-down test vet check ngrok mock-webhook
 
 up:
 	docker compose up --build -d
@@ -34,6 +34,14 @@ vet:
 
 ngrok:
 	ngrok http 8081 --url https://clump-oink-ambiance.ngrok-free.dev
+
+ifeq ($(OS),Windows_NT)
+mock-webhook:
+	fnm exec --using=default cmd.exe /d /c mockgateway.cmd listen --forward-to http://localhost:8080/api/webhooks/payments/mock
+else
+mock-webhook:
+	mockgateway listen --forward-to http://localhost:8080/api/webhooks/payments/mock
+endif
 
 check: test vet
 
