@@ -6,4 +6,5 @@ const (
 	ViewPlan      CallbackDataPrefix = "view_plan:"      // + planID
 	CreateOrder   CallbackDataPrefix = "create_order:"   // + planPaymentProviderID
 	CreatePayment CallbackDataPrefix = "create_payment:" // + orderID
+	CheckPayment  CallbackDataPrefix = "check_payment:"  // + orderID
 )

@@ -96,6 +96,7 @@ func (b *Bot) Run(ctx context.Context) error {
 	bh.Handle(planHandler.View, th.CallbackDataPrefix(string(util.ViewPlan)))
 	bh.Handle(planHandler.Order, th.CallbackDataPrefix(string(util.CreateOrder)))
 	bh.Handle(planHandler.Pay, th.CallbackDataPrefix(string(util.CreatePayment)))
+	bh.Handle(planHandler.CheckPayment, th.CallbackDataPrefix(string(util.CheckPayment)))
 
 	err = bh.Start()
 	if err != nil {

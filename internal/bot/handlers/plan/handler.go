@@ -12,6 +12,7 @@ import (
 	"github.com/xueaaaa/mikata-vpn/internal/bot/keyboards"
 	"github.com/xueaaaa/mikata-vpn/internal/bot/locales"
 	"github.com/xueaaaa/mikata-vpn/internal/bot/util"
+	order2 "github.com/xueaaaa/mikata-vpn/internal/service/order"
 )
 
 type PlanHandler struct {
@@ -152,7 +153,42 @@ func (h *PlanHandler) Pay(ctx *th.Context, update telego.Update) error {
 	})
 	msg := tu.Message(tu.ID(query.Message.GetChat().ID), description)
 	msg.ParseMode = "HTML"
-	msg.ReplyMarkup = keyboards.PayKeyboard(loc, paymentURL)
+	msg.ReplyMarkup = keyboards.PayKeyboard(loc, paymentURL, orderID)
+	_, err = ctx.Bot().SendMessage(ctx, msg)
+
+	return err
+}
+
+func (h *PlanHandler) CheckPayment(ctx *th.Context, update telego.Update) error {
+	query := update.CallbackQuery
+	loc := locales.Get(query.From.LanguageCode)
+	if err := ctx.Bot().AnswerCallbackQuery(ctx, &telego.AnswerCallbackQueryParams{
+		CallbackQueryID: query.ID,
+	}); err != nil {
+		return err
+	}
+
+	orderID, err := uuid.Parse(strings.TrimPrefix(query.Data, string(util.CheckPayment)))
+	if err != nil {
+		return err
+	}
+
+	order, err := h.apiClient.GetOrder(query.From.ID, orderID)
+	if err != nil {
+		return err
+	}
+
+	var msgText string
+	if order.Status != order2.OrderPaid {
+		msgText = loc.Text("order_not_paid")
+	} else {
+		msgText = loc.Template("order_paid", map[string]any{
+			"SubscriptionURL": order.SubscriptionURL,
+		})
+	}
+	msg := tu.Message(tu.ID(query.Message.GetChat().ID), msgText)
+	msg.ParseMode = "HTML"
+	// msg.ReplyMarkup = keyboards.PayKeyboard(loc, paymentURL, orderID)
 	_, err = ctx.Bot().SendMessage(ctx, msg)
 
 	return err
