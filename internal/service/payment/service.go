@@ -6,9 +6,8 @@ import (
 
 	"github.com/xueaaaa/mikata-vpn/internal/errors"
 	"github.com/xueaaaa/mikata-vpn/internal/payment_gateway"
-	"github.com/xueaaaa/mikata-vpn/internal/remnawave"
-	"github.com/xueaaaa/mikata-vpn/internal/repository/order"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/payment"
+	"github.com/xueaaaa/mikata-vpn/internal/service/order"
 )
 
 type PaymentService interface {
@@ -22,22 +21,19 @@ type PaymentService interface {
 
 type paymentService struct {
 	paymentRepository payment.PaymentRepository
-	orderRepository   order.OrderRepository
+	orderService      order.OrderService
 	pgRegistry        *payment_gateway.PaymentGatewayRegistry
-	remnawaveClient   *remnawave.Client
 }
 
 func NewService(
 	paymentRepository payment.PaymentRepository,
-	orderRepository order.OrderRepository,
+	orderService order.OrderService,
 	pgRegistry *payment_gateway.PaymentGatewayRegistry,
-	remnawaveClient *remnawave.Client,
 ) PaymentService {
 	return &paymentService{
 		paymentRepository: paymentRepository,
-		orderRepository:   orderRepository,
+		orderService:      orderService,
 		pgRegistry:        pgRegistry,
-		remnawaveClient:   remnawaveClient,
 	}
 }
 
@@ -141,31 +137,7 @@ func (s *paymentService) ApplyWebhook(ctx context.Context, externalPaymentID str
 		return err
 	}
 
-	o, err := s.orderRepository.Get(ctx, p.OrderID)
-	if err != nil {
-		return err
-	}
-	if o.SubscriptionURL != nil || o.PaidAt == nil {
-		return nil
-	}
-
-	var trafficLimitGB int
-	if o.TrafficLimitGB != nil {
-		trafficLimitGB = *o.TrafficLimitGB
-	}
-
-	remnawaveID, subscriptionURL, err := s.remnawaveClient.CreateUser(
-		o.ID,
-		trafficLimitGB,
-		o.PaidAt.AddDate(0, 0, o.DurationDays),
-		o.TelegramID,
-		o.DevicesSupported,
-	)
-	if err != nil {
-		return err
-	}
-
-	return s.orderRepository.SaveSubscription(ctx, o.ID, remnawaveID, subscriptionURL)
+	return s.orderService.Fulfill(ctx, p.OrderID)
 }
 
 func toPayment(m payment.Payment) Payment {
