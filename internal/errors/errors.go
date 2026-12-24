@@ -36,8 +36,12 @@ var (
 	ErrOrderNotFound          = errors.New("order not found")
 	ErrNegativeOrderPrice     = errors.New("order price must be greater than or equal to zero")
 	ErrOrderOptionUnavailable = errors.New("at the moment such order is unavailable")
+	ErrOrderNotApplicable     = errors.New("order is not applicable")
 
 	ErrPaymentNotFound = errors.New("payment not found")
+
+	ErrSubscriptionNotFound      = errors.New("subscription not found")
+	ErrSubscriptionAlreadyExists = errors.New("subscription already exists")
 
 	ErrPaymentGatewayCreate = errors.New("error creating payment in payment gateway")
 	ErrVerifyingWebhook     = errors.New("webhook cannot be verified")
