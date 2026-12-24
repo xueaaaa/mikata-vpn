@@ -18,10 +18,10 @@ type OrderRepository interface {
 		userID uuid.UUID,
 		planID uuid.UUID,
 		paymentProviderID uuid.UUID,
+		subscriptionID *uuid.UUID,
 	) (uuid.UUID, error)
 	Get(ctx context.Context, ID uuid.UUID) (Order, error)
 	GetForUser(ctx context.Context, userID uuid.UUID) ([]Order, error)
-	SaveSubscription(ctx context.Context, ID uuid.UUID, remnawaveID int, subscriptionURL string) error
 }
 
 type orderRepository struct {
@@ -39,17 +39,34 @@ func (r *orderRepository) Create(
 	userID uuid.UUID,
 	planID uuid.UUID,
 	paymentProviderID uuid.UUID,
+	subscriptionID *uuid.UUID,
 ) (uuid.UUID, error) {
-	sql := `INSERT INTO orders (user_id, plan_id, payment_provider_id, price, currency, devices_supported, traffic_limit_gb, duration_days)
-			SELECT $1, p.id, pp.id, ppp.price, ppp.currency, p.devices_supported, p.traffic_limit_gb, p.duration_days
-			FROM plan_payment_providers ppp
-			JOIN plans p ON p.id = ppp.plan_id
-			JOIN payment_providers pp ON pp.id = ppp.payment_provider_id
-			WHERE ppp.plan_id = $2 AND ppp.payment_provider_id = $3 AND ppp.is_active AND p.is_active AND pp.is_active
-			RETURNING id;`
+	sql := `INSERT INTO orders (
+            user_id, plan_id, payment_provider_id,
+            price, currency, devices_supported,
+            traffic_limit_gb, duration_days, subscription_id
+        )
+        SELECT $1, p.id, pp.id, ppp.price, ppp.currency,
+               p.devices_supported, p.traffic_limit_gb,
+               p.duration_days, $4
+        FROM plan_payment_providers ppp
+        JOIN plans p ON p.id = ppp.plan_id
+        JOIN payment_providers pp ON pp.id = ppp.payment_provider_id
+        WHERE ppp.plan_id = $2
+          AND ppp.payment_provider_id = $3
+          AND ppp.is_active
+          AND p.is_active
+          AND pp.is_active
+          AND ($4::uuid IS NULL OR EXISTS (
+              SELECT 1 FROM subscriptions
+              WHERE id = $4
+                AND user_id = $1
+                AND plan_id = $2
+          ))
+        RETURNING id;`
 
 	var id uuid.UUID
-	err := r.pool.QueryRow(ctx, sql, userID, planID, paymentProviderID).Scan(&id)
+	err := r.pool.QueryRow(ctx, sql, userID, planID, paymentProviderID, subscriptionID).Scan(&id)
 	if err != nil {
 		if errors2.Is(err, pgx.ErrNoRows) {
 			return uuid.Nil(), errors.ErrOrderOptionUnavailable
@@ -62,6 +79,8 @@ func (r *orderRepository) Create(
 				return uuid.Nil(), errors.ErrUserNotFound
 			case pgErr.Code == "23503" && pgErr.ConstraintName == "orders_plan_id_fkey":
 				return uuid.Nil(), errors.ErrLinkingPlan
+			case pgErr.Code == "23503" && pgErr.ConstraintName == "orders_subscription_fkey":
+				return uuid.Nil(), errors.ErrSubscriptionNotFound
 			case pgErr.Code == "23514" && pgErr.ConstraintName == "orders_price_check":
 				return uuid.Nil(), errors.ErrNegativeOrderPrice
 			case pgErr.Code == "23514" && pgErr.ConstraintName == "orders_devices_check":
@@ -79,8 +98,8 @@ func (r *orderRepository) Create(
 	return id, nil
 }
 
-const selectOrder = `SELECT o.id, o.user_id, u.telegram_id, o.plan_id, o.payment_provider_id, o.price, o.currency,
-			o.devices_supported, o.traffic_limit_gb, o.duration_days, o.status, o.created_at, o.updated_at, o.paid_at, o.subscription_url, o.remnawave_id
+const selectOrder = `SELECT o.id, o.user_id, u.telegram_id, o.plan_id, o.payment_provider_id, o.subscription_id, o.price, o.currency,
+			o.devices_supported, o.traffic_limit_gb, o.duration_days, o.status, o.created_at, o.updated_at, o.paid_at, o.subscription_applied_at
 			FROM orders o
 			JOIN users u ON u.id = o.user_id`
 
@@ -125,21 +144,6 @@ func (r *orderRepository) GetForUser(ctx context.Context, userID uuid.UUID) ([]O
 	return orders, nil
 }
 
-func (r *orderRepository) SaveSubscription(ctx context.Context, ID uuid.UUID, remnawaveID int, subscriptionURL string) error {
-	sql := `UPDATE orders
-			SET remnawave_id = COALESCE(remnawave_id, $1),
-			    subscription_url = COALESCE(subscription_url, $2)
-			WHERE id = $3;`
-	tag, err := r.pool.Exec(ctx, sql, remnawaveID, subscriptionURL, ID)
-	if err != nil {
-		return fmt.Errorf("save subscription: %w", err)
-	}
-	if tag.RowsAffected() == 0 {
-		return errors.ErrOrderNotFound
-	}
-	return nil
-}
-
 func scanOrder(row pgx.Row) (Order, error) {
 	var order Order
 	err := row.Scan(
@@ -148,6 +152,7 @@ func scanOrder(row pgx.Row) (Order, error) {
 		&order.TelegramID,
 		&order.PlanID,
 		&order.PaymentProviderID,
+		&order.SubscriptionID,
 		&order.Price,
 		&order.Currency,
 		&order.DevicesSupported,
@@ -157,8 +162,7 @@ func scanOrder(row pgx.Row) (Order, error) {
 		&order.CreatedAt,
 		&order.UpdatedAt,
 		&order.PaidAt,
-		&order.SubscriptionURL,
-		&order.RemnawaveID,
+		&order.SubscriptionAppliedAt,
 	)
 	return order, err
 }
