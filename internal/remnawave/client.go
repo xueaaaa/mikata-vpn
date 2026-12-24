@@ -329,6 +329,36 @@ func (c *Client) EnableUser(userID int) error {
 	return nil
 }
 
+func (c *Client) UpdateExpiration(userID int, expireAt time.Time) error {
+	reqData := UpdateExpirationRequest{
+		ID:       userID,
+		ExpireAt: expireAt.UTC(),
+	}
+	reqJSON, err := json.Marshal(reqData)
+	if err != nil {
+		return err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch,
+		c.baseURL+"/api/users",
+		bytes.NewReader(reqJSON))
+	if err != nil {
+		return err
+	}
+
+	resp, err := c.doAPIRequest(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return c.handleError(resp)
+	}
+
+	return nil
+}
+
 func (c *Client) doAPIRequest(req *http.Request) (*http.Response, error) {
 	token, err := c.IssueAPIToken()
 	if err != nil {

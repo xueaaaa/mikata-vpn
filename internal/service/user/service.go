@@ -4,9 +4,8 @@ import (
 	"context"
 	"uuid"
 
-	"github.com/xueaaaa/mikata-vpn/internal/remnawave"
-	"github.com/xueaaaa/mikata-vpn/internal/repository/order"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/user"
+	"github.com/xueaaaa/mikata-vpn/internal/service/subscription"
 )
 
 type UserService interface {
@@ -19,20 +18,17 @@ type UserService interface {
 }
 
 type userService struct {
-	userRepository  user.UserRepository
-	orderRepository order.OrderRepository
-	remnawaveClient *remnawave.Client
+	userRepository      user.UserRepository
+	subscriptionService subscription.SubscriptionService
 }
 
 func NewService(
 	userRepository user.UserRepository,
-	orderRepository order.OrderRepository,
-	remnawaveClient *remnawave.Client,
+	subscriptionRepository subscription.SubscriptionService,
 ) UserService {
 	return &userService{
-		userRepository:  userRepository,
-		orderRepository: orderRepository,
-		remnawaveClient: remnawaveClient,
+		userRepository:      userRepository,
+		subscriptionService: subscriptionRepository,
 	}
 }
 
@@ -64,7 +60,11 @@ func (s *userService) ChangeUsername(ctx context.Context, telegramID int64, newU
 	return s.userRepository.ChangeUsername(ctx, telegramID, newUsername)
 }
 
-func (s *userService) Block(ctx context.Context, telegramID int64, blocked bool) error {
+func (s *userService) Block(
+	ctx context.Context,
+	telegramID int64,
+	blocked bool,
+) error {
 	err := s.userRepository.Block(ctx, telegramID, blocked)
 	if err != nil {
 		return err
@@ -75,28 +75,7 @@ func (s *userService) Block(ctx context.Context, telegramID int64, blocked bool)
 		return err
 	}
 
-	orders, err := s.orderRepository.GetForUser(ctx, u.ID)
-	if err != nil {
-		return err
-	}
-
-	for _, o := range orders {
-		if o.RemnawaveID != nil {
-			if blocked {
-				err = s.remnawaveClient.DisableUser(*o.RemnawaveID)
-				if err != nil {
-					return err
-				}
-			} else {
-				err = s.remnawaveClient.EnableUser(*o.RemnawaveID)
-				if err != nil {
-					return err
-				}
-			}
-		}
-	}
-
-	return nil
+	return s.subscriptionService.BlockForUser(ctx, u.ID, blocked)
 }
 
 func (s *userService) Delete(ctx context.Context, telegramID int64) error {

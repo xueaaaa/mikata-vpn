@@ -53,3 +53,8 @@ type CreateUserRequest struct {
 	TelegramID        int64      `json:"telegramId"`
 	HWIDDeviceLimit   int        `json:"hwidDeviceLimit"`
 }
+
+type UpdateExpirationRequest struct {
+	ID       int       `json:"id"`
+	ExpireAt time.Time `json:"expireAt"`
+}
