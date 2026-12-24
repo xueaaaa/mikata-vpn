@@ -18,6 +18,7 @@ import (
 	"github.com/xueaaaa/mikata-vpn/internal/service/payment_provider"
 	"github.com/xueaaaa/mikata-vpn/internal/service/plan"
 	"github.com/xueaaaa/mikata-vpn/internal/service/plan_payment_provider"
+	"github.com/xueaaaa/mikata-vpn/internal/service/subscription"
 )
 
 type APIClient struct {
@@ -353,6 +354,45 @@ func (c *APIClient) CreatePayment(telegramID int64, orderID uuid.UUID) (string, 
 	}
 
 	return respData.PaymentURL, err
+}
+
+func (c *APIClient) GetSubscriptionByOrder(telegramID int64, orderID uuid.UUID) (subscription.Subscription, error) {
+	body := struct {
+		OrderID uuid.UUID `json:"order_id"`
+	}{orderID}
+	bodyJson, err := json.Marshal(body)
+	if err != nil {
+		return subscription.Subscription{}, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, c.baseURL+"/api/subscription/order", bytes.NewBuffer(bodyJson))
+	if err != nil {
+		return subscription.Subscription{}, err
+	}
+	c.interceptUserTelegramID(req, telegramID)
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return subscription.Subscription{}, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return subscription.Subscription{}, c.handleError(resp)
+	}
+
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return subscription.Subscription{}, err
+	}
+
+	var sub subscription.Subscription
+	err = json.Unmarshal(data, &sub)
+	if err != nil {
+		return subscription.Subscription{}, err
+	}
+
+	return sub, err
 }
 
 func (c *APIClient) interceptUserTelegramID(req *http.Request, telegramID int64) {

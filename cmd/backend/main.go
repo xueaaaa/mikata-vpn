@@ -15,6 +15,7 @@ import (
 	payment_provider3 "github.com/xueaaaa/mikata-vpn/internal/backend/handlers/payment_provider"
 	plan3 "github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan"
 	plan_payment_provider3 "github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan_payment_provider"
+	subscription3 "github.com/xueaaaa/mikata-vpn/internal/backend/handlers/subscription"
 	user3 "github.com/xueaaaa/mikata-vpn/internal/backend/handlers/user"
 	"github.com/xueaaaa/mikata-vpn/internal/config"
 	"github.com/xueaaaa/mikata-vpn/internal/payment_gateway"
@@ -26,12 +27,14 @@ import (
 	"github.com/xueaaaa/mikata-vpn/internal/repository/payment_provider"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/plan"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/plan_payment_provider"
+	"github.com/xueaaaa/mikata-vpn/internal/repository/subscription"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/user"
 	order2 "github.com/xueaaaa/mikata-vpn/internal/service/order"
 	payment2 "github.com/xueaaaa/mikata-vpn/internal/service/payment"
 	payment_provider2 "github.com/xueaaaa/mikata-vpn/internal/service/payment_provider"
 	plan2 "github.com/xueaaaa/mikata-vpn/internal/service/plan"
 	plan_payment_provider2 "github.com/xueaaaa/mikata-vpn/internal/service/plan_payment_provider"
+	subscription2 "github.com/xueaaaa/mikata-vpn/internal/service/subscription"
 	user2 "github.com/xueaaaa/mikata-vpn/internal/service/user"
 )
 
@@ -78,15 +81,17 @@ func main() {
 	pppRepo := plan_payment_provider.NewRepository(pool)
 	orderRepo := order.NewRepository(pool)
 	paymentRepo := payment.NewRepository(pool)
+	subscriptionRepo := subscription.NewRepository(pool)
 
 	// Registering services
-	userService := user2.NewService(userRepo, orderRepo, remnawaveClient)
 	ppService := payment_provider2.NewService(ppRepo)
 	registry := payment_gateway.NewRegistry(ppService)
 	planService := plan2.NewService(planRepo)
 	pppService := plan_payment_provider2.NewService(pppRepo)
-	orderService := order2.NewService(orderRepo, remnawaveClient)
-	paymentService := payment2.NewService(paymentRepo, orderService, registry)
+	orderService := order2.NewService(orderRepo)
+	subscriptionService := subscription2.NewService(subscriptionRepo, orderRepo, remnawaveClient)
+	userService := user2.NewService(userRepo, subscriptionService)
+	paymentService := payment2.NewService(paymentRepo, subscriptionService, registry)
 
 	// Registering handlers
 	userHandler := user3.NewHandler(userService, vldtor, logger)
@@ -94,6 +99,7 @@ func main() {
 	planHandler := plan3.NewHandler(planService, vldtor, logger)
 	pppHandler := plan_payment_provider3.NewHandler(pppService, vldtor, logger)
 	orderHandler := order3.NewHandler(orderService, paymentService, registry, vldtor, logger)
+	subscriptionHandler := subscription3.NewHandler(subscriptionService, vldtor, logger)
 
 	// Registering gateways
 	mockGateway := &mock.MockGateway{}
@@ -125,6 +131,7 @@ func main() {
 		planHandler,
 		pppHandler,
 		orderHandler,
+		subscriptionHandler,
 		cfg.Server.ReadHeaderTimeout,
 		cfg.Server.ReadTimeout,
 		cfg.Server.WriteTimeout,

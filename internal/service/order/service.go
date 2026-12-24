@@ -4,7 +4,6 @@ import (
 	"context"
 	"uuid"
 
-	"github.com/xueaaaa/mikata-vpn/internal/remnawave"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/order"
 )
 
@@ -17,18 +16,15 @@ type OrderService interface {
 	) (uuid.UUID, error)
 	Get(ctx context.Context, ID uuid.UUID) (Order, error)
 	GetForUser(ctx context.Context, userID uuid.UUID) ([]Order, error)
-	Fulfill(ctx context.Context, orderID uuid.UUID) error
 }
 
 type orderService struct {
-	repository      order.OrderRepository
-	remnawaveClient *remnawave.Client
+	repository order.OrderRepository
 }
 
-func NewService(repository order.OrderRepository, remnawaveClient *remnawave.Client) OrderService {
+func NewService(repository order.OrderRepository) OrderService {
 	return &orderService{
-		repository:      repository,
-		remnawaveClient: remnawaveClient,
+		repository: repository,
 	}
 }
 
@@ -38,7 +34,7 @@ func (s *orderService) Create(
 	planID uuid.UUID,
 	paymentProviderID uuid.UUID,
 ) (uuid.UUID, error) {
-	return s.repository.Create(ctx, userID, planID, paymentProviderID)
+	return s.repository.Create(ctx, userID, planID, paymentProviderID, nil)
 }
 
 func (s *orderService) Get(ctx context.Context, ID uuid.UUID) (Order, error) {
@@ -64,49 +60,22 @@ func (s *orderService) GetForUser(ctx context.Context, userID uuid.UUID) ([]Orde
 	return domains, nil
 }
 
-func (s *orderService) Fulfill(ctx context.Context, orderID uuid.UUID) error {
-	o, err := s.repository.Get(ctx, orderID)
-	if err != nil {
-		return err
-	}
-	if o.SubscriptionURL != nil || o.PaidAt == nil {
-		return nil
-	}
-
-	var trafficLimitGB int
-	if o.TrafficLimitGB != nil {
-		trafficLimitGB = *o.TrafficLimitGB
-	}
-
-	remnawaveID, subscriptionURL, err := s.remnawaveClient.CreateUser(
-		o.ID,
-		trafficLimitGB,
-		o.PaidAt.AddDate(0, 0, o.DurationDays),
-		o.TelegramID,
-		o.DevicesSupported,
-	)
-	if err != nil {
-		return err
-	}
-
-	return s.repository.SaveSubscription(ctx, o.ID, remnawaveID, subscriptionURL)
-}
-
 func toOrder(m order.Order) Order {
 	return Order{
-		ID:                m.ID,
-		UserID:            m.UserID,
-		PlanID:            m.PlanID,
-		PaymentProviderID: m.PaymentProviderID,
-		Price:             m.Price,
-		Currency:          m.Currency,
-		DevicesSupported:  m.DevicesSupported,
-		TrafficLimitGB:    m.TrafficLimitGB,
-		DurationDays:      m.DurationDays,
-		Status:            OrderStatus(m.Status),
-		CreatedAt:         m.CreatedAt,
-		UpdatedAt:         m.UpdatedAt,
-		PaidAt:            m.PaidAt,
-		SubscriptionURL:   m.SubscriptionURL,
+		ID:                    m.ID,
+		UserID:                m.UserID,
+		PlanID:                m.PlanID,
+		PaymentProviderID:     m.PaymentProviderID,
+		SubscriptionID:        m.SubscriptionID,
+		Price:                 m.Price,
+		Currency:              m.Currency,
+		DevicesSupported:      m.DevicesSupported,
+		TrafficLimitGB:        m.TrafficLimitGB,
+		DurationDays:          m.DurationDays,
+		Status:                OrderStatus(m.Status),
+		CreatedAt:             m.CreatedAt,
+		UpdatedAt:             m.UpdatedAt,
+		PaidAt:                m.PaidAt,
+		SubscriptionAppliedAt: m.SubscriptionAppliedAt,
 	}
 }

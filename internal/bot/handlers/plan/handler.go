@@ -181,9 +181,15 @@ func (h *PlanHandler) CheckPayment(ctx *th.Context, update telego.Update) error 
 	var msgText string
 	if order.Status != order2.OrderPaid {
 		msgText = loc.Text("order_not_paid")
+	} else if order.SubscriptionAppliedAt == nil {
+		msgText = loc.Text("order_processing")
 	} else {
+		sub, err := h.apiClient.GetSubscriptionByOrder(query.From.ID, orderID)
+		if err != nil {
+			return err
+		}
 		msgText = loc.Template("order_paid", map[string]any{
-			"SubscriptionURL": order.SubscriptionURL,
+			"SubscriptionURL": sub.URL,
 		})
 	}
 	msg := tu.Message(tu.ID(query.Message.GetChat().ID), msgText)

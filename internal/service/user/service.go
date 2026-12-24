@@ -24,11 +24,11 @@ type userService struct {
 
 func NewService(
 	userRepository user.UserRepository,
-	subscriptionRepository subscription.SubscriptionService,
+	subscriptionService subscription.SubscriptionService,
 ) UserService {
 	return &userService{
 		userRepository:      userRepository,
-		subscriptionService: subscriptionRepository,
+		subscriptionService: subscriptionService,
 	}
 }
 

@@ -47,4 +47,4 @@ check: test vet
 
 .PHONY: swagger
 swagger:
-	go run github.com/swaggo/swag/cmd/swag@v1.16.4 init -g main.go -d cmd/backend,internal/backend/handlers/user,internal/backend/handlers/payment_provider,internal/backend/handlers/plan,internal/backend/handlers/plan_payment_provider,internal/backend/handlers/order,internal/service/user,internal/service/payment_provider,internal/service/plan,internal/service/plan_payment_provider,internal/service/order,internal/errors --parseInternal -o docs
+	go run github.com/swaggo/swag/cmd/swag@v1.16.4 init -g main.go -d cmd/backend,internal/backend/handlers/user,internal/backend/handlers/payment_provider,internal/backend/handlers/plan,internal/backend/handlers/plan_payment_provider,internal/backend/handlers/order,internal/backend/handlers/subscription,internal/service/user,internal/service/payment_provider,internal/service/plan,internal/service/plan_payment_provider,internal/service/order,internal/service/subscription,internal/errors --parseInternal -o docs

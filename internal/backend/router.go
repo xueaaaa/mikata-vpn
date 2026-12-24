@@ -8,6 +8,7 @@ import (
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/payment_provider"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan_payment_provider"
+	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/subscription"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/user"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/middleware"
 	user2 "github.com/xueaaaa/mikata-vpn/internal/service/user"
@@ -20,6 +21,7 @@ func NewRouter(
 	plan plan.PlanHandler,
 	ppp plan_payment_provider.PlanPaymentProviderHandler,
 	order order.OrderHandler,
+	subscription subscription.SubscriptionHandler,
 ) chi.Router {
 	r := chi.NewRouter()
 
@@ -99,6 +101,15 @@ func NewRouter(
 			r.Post("/", order.Create)
 			r.Post("/pay", order.Pay)
 			r.Get("/", order.Get)
+		})
+
+		r.Route("/subscription", func(r chi.Router) {
+			r.Use(middleware.Authenticate(userService))
+
+			r.Get("/", subscription.Get)
+			r.Get("/all", subscription.GetForUser)
+			r.Get("/order", subscription.GetByOrder)
+			r.Post("/renew", subscription.Renew)
 		})
 
 		r.Post("/webhooks/payments/{provider}", order.HandleWebhook)

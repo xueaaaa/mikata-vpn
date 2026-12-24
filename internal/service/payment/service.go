@@ -7,7 +7,7 @@ import (
 	"github.com/xueaaaa/mikata-vpn/internal/errors"
 	"github.com/xueaaaa/mikata-vpn/internal/payment_gateway"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/payment"
-	"github.com/xueaaaa/mikata-vpn/internal/service/order"
+	"github.com/xueaaaa/mikata-vpn/internal/service/subscription"
 )
 
 type PaymentService interface {
@@ -20,20 +20,20 @@ type PaymentService interface {
 }
 
 type paymentService struct {
-	paymentRepository payment.PaymentRepository
-	orderService      order.OrderService
-	pgRegistry        *payment_gateway.PaymentGatewayRegistry
+	paymentRepository   payment.PaymentRepository
+	subscriptionService subscription.SubscriptionService
+	pgRegistry          *payment_gateway.PaymentGatewayRegistry
 }
 
 func NewService(
 	paymentRepository payment.PaymentRepository,
-	orderService order.OrderService,
+	subscriptionService subscription.SubscriptionService,
 	pgRegistry *payment_gateway.PaymentGatewayRegistry,
 ) PaymentService {
 	return &paymentService{
-		paymentRepository: paymentRepository,
-		orderService:      orderService,
-		pgRegistry:        pgRegistry,
+		paymentRepository:   paymentRepository,
+		subscriptionService: subscriptionService,
+		pgRegistry:          pgRegistry,
 	}
 }
 
@@ -137,7 +137,7 @@ func (s *paymentService) ApplyWebhook(ctx context.Context, externalPaymentID str
 		return err
 	}
 
-	return s.orderService.Fulfill(ctx, p.OrderID)
+	return s.subscriptionService.Fulfill(ctx, p.OrderID)
 }
 
 func toPayment(m payment.Payment) Payment {

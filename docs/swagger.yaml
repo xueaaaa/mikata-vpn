@@ -62,7 +62,9 @@ definitions:
         type: string
       status:
         $ref: '#/definitions/order.OrderStatus'
-      subscription_url:
+      subscription_applied_at:
+        type: string
+      subscription_id:
         type: string
       traffic_limit_gb:
         type: integer
@@ -152,12 +154,10 @@ definitions:
     type: object
   payment_provider.GetPaymentProviderRequestDTO:
     properties:
-      code:
-        maxLength: 50
-        minLength: 3
+      id:
         type: string
     required:
-    - code
+    - id
     type: object
   payment_provider.PaymentProvider:
     properties:
@@ -394,6 +394,50 @@ definitions:
       updated_at:
         type: string
     type: object
+  subscription.GetByOrderSubscriptionRequestDTO:
+    properties:
+      order_id:
+        type: string
+    required:
+    - order_id
+    type: object
+  subscription.GetSubscriptionRequestDTO:
+    properties:
+      id:
+        type: string
+    required:
+    - id
+    type: object
+  subscription.RenewSubscriptionRequestDTO:
+    properties:
+      id:
+        type: string
+      payment_provider_id:
+        type: string
+    required:
+    - id
+    - payment_provider_id
+    type: object
+  subscription.RenewSubscriptionResponseDTO:
+    properties:
+      order_id:
+        type: string
+    type: object
+  subscription.Subscription:
+    properties:
+      created_at:
+        type: string
+      expires_at:
+        type: string
+      id:
+        type: string
+      plan_id:
+        type: string
+      url:
+        type: string
+      user_id:
+        type: string
+    type: object
   user.AccessLevel:
     enum:
     - 0
@@ -416,7 +460,6 @@ definitions:
     properties:
       new_username:
         maxLength: 32
-        minLength: 5
         type: string
       telegram_id:
         type: integer
@@ -430,7 +473,6 @@ definitions:
         type: integer
       username:
         maxLength: 32
-        minLength: 5
         type: string
     required:
     - telegram_id
@@ -1431,6 +1473,162 @@ paths:
       summary: Change traffic limit
       tags:
       - Plans
+  /subscription/:
+    get:
+      consumes:
+      - application/json
+      description: This endpoint reads a JSON request body. Browser-based Swagger
+        UI cannot send GET bodies; use an HTTP client such as curl.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/subscription.GetSubscriptionRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/subscription.Subscription'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Get a subscription
+      tags:
+      - Subscriptions
+  /subscription/all:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/subscription.Subscription'
+            type: array
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: List subscriptions for the authenticated user
+      tags:
+      - Subscriptions
+  /subscription/order:
+    get:
+      consumes:
+      - application/json
+      description: |-
+        A renewal order can reference a subscription before payment. Check the order status and subscription_applied_at separately.
+        This endpoint reads a JSON request body. Browser-based Swagger UI cannot send GET bodies; use an HTTP client such as curl.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/subscription.GetByOrderSubscriptionRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/subscription.Subscription'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Get a subscription by order ID
+      tags:
+      - Subscriptions
+  /subscription/renew:
+    post:
+      consumes:
+      - application/json
+      description: Returns an unpaid order for the current plan. Use POST /order/pay
+        to initiate payment.
+      parameters:
+      - description: Subscription ID and payment provider ID
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/subscription.RenewSubscriptionRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/subscription.RenewSubscriptionResponseDTO'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Subscription not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "422":
+          description: Renewal unavailable
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Create a subscription renewal order
+      tags:
+      - Subscriptions
   /user/:
     delete:
       consumes:
