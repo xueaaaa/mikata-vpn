@@ -108,6 +108,8 @@ func (b *Bot) Run(ctx context.Context) error {
 		return th.TextEqual(loc.Text("my_subscriptions_button"))(ctx, update)
 	})
 	bh.Handle(subscriptionHandler.View, th.CallbackDataPrefix(string(util.ViewSubscription)))
+	bh.Handle(subscriptionHandler.Renew, th.CallbackDataPrefix(string(util.RenewSubscription)))
+	bh.Handle(subscriptionHandler.Order, th.CallbackDataPrefix(string(util.CreateRenewalOrder)))
 
 	err = bh.Start()
 	if err != nil {

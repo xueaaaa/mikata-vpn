@@ -464,6 +464,48 @@ func (c *APIClient) GetSubscriptionByOrder(telegramID int64, orderID uuid.UUID) 
 	return sub, err
 }
 
+func (c *APIClient) CreateRenewalOrder(
+	telegramID int64,
+	subscriptionID uuid.UUID,
+	paymentProviderID uuid.UUID,
+) (uuid.UUID, error) {
+	body := struct {
+		ID                uuid.UUID `json:"id"`
+		PaymentProviderID uuid.UUID `json:"payment_provider_id"`
+	}{subscriptionID, paymentProviderID}
+	bodyJson, err := json.Marshal(body)
+	if err != nil {
+		return uuid.Nil(), err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, c.baseURL+"/api/subscription/renew", bytes.NewBuffer(bodyJson))
+	if err != nil {
+		return uuid.Nil(), err
+	}
+	c.interceptUserTelegramID(req, telegramID)
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return uuid.Nil(), err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusCreated {
+		return uuid.Nil(), c.handleError(resp)
+	}
+
+	var result struct {
+		OrderID uuid.UUID `json:"order_id"`
+	}
+	err = json.NewDecoder(resp.Body).Decode(&result)
+	if err != nil {
+		return uuid.Nil(), err
+	}
+
+	return result.OrderID, nil
+}
+
 func (c *APIClient) interceptUserTelegramID(req *http.Request, telegramID int64) {
 	req.Header.Set("X-Telegram-ID", strconv.FormatInt(telegramID, 10))
 }

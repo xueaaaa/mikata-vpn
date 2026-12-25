@@ -46,6 +46,20 @@ subscription_description: |-
   
   Подключена: <b>{{.CreatedAt.Format "02.01.2006 15:04:05"}}</b>
   Действует до: <b>{{if .Expired}} ❌ Закончилась{{else if .ExpiresAt}} {{.ExpiresAt.Format "02.01.2006 15:04:05"}}{{end}}</b>
+renew: |-
+  🔁 Продление подписки
+
+  Выберите способ оплаты.
+renew_unavailable: Сейчас нет доступных способов оплаты. Попробуйте позже.
+renew_order_description: |-
+  🔁    <b>Продление подписки</b>
+
+  🛒    Тариф: <b>{{.PlanName}}</b>
+  📅    Продление на: <b>{{.Duration}}</b>
+  💳    Способ оплаты: <b>{{.PaymentProviderName}}</b>
+  💵    Сумма: <code>{{.Amount}} {{.Currency}}</code>
+
+  Ссылка для подключения останется прежней.
 order_not_paid: |- 
   Заказ еще не оплачен. 
   Если вы уверены, что произвели оплату, пожалуйста, подождите немного времени 
@@ -66,5 +80,6 @@ my_subscriptions_button: 📋 Мои подписки
 create_payment_button: 💵 Оплатить
 check_payment_button: ✔️ Я оплатил
 pay_button: ↪️ Перейти к оплате
+renew_button: 🔁 Продлить
 
 view_subscription_button: '{{.Number}} | {{.Name}}{{if .Expired}} | Закончилась{{else if .ExpiresAt}} | До {{.ExpiresAt.Format "02.01.2006"}}{{end}}'

@@ -1,6 +1,9 @@
 package subscription
 
 import (
+	"encoding/base64"
+	"errors"
+	"html"
 	"strings"
 	"time"
 	"uuid"
@@ -86,7 +89,94 @@ func (h *SubscriptionHandler) View(ctx *th.Context, update telego.Update) error 
 	})
 	msg := tu.Message(tu.ID(query.Message.GetChat().ID), desc)
 	msg.ParseMode = "HTML"
-	// msg.ReplyMarkup = keyboards.SubscriptionsKeyboard(loc, subs, plans)
+	if p.IsActive && sub.URL != nil {
+		msg.ReplyMarkup = keyboards.SubscriptionKeyboard(loc, sub.ID)
+	}
+	_, err = ctx.Bot().SendMessage(ctx, msg)
+
+	return err
+}
+
+func (h *SubscriptionHandler) Renew(ctx *th.Context, update telego.Update) error {
+	query := update.CallbackQuery
+	loc := locales.Get(query.From.LanguageCode)
+	if err := ctx.Bot().AnswerCallbackQuery(ctx, &telego.AnswerCallbackQueryParams{
+		CallbackQueryID: query.ID,
+	}); err != nil {
+		return err
+	}
+
+	subID, err := uuid.Parse(strings.TrimPrefix(query.Data, string(util.RenewSubscription)))
+	if err != nil {
+		return err
+	}
+
+	sub, err := h.apiClient.GetSubscription(query.From.ID, subID)
+	if err != nil {
+		return err
+	}
+
+	keyboard := keyboards.RenewKeyboard(h.apiClient, query.From.ID, sub.ID, sub.PlanID)
+	msg := tu.Message(tu.ID(query.Message.GetChat().ID), loc.Text("renew"))
+	if keyboard == nil {
+		msg.Text = loc.Text("renew_unavailable")
+	} else {
+		msg.ReplyMarkup = keyboard
+	}
+	_, err = ctx.Bot().SendMessage(ctx, msg)
+
+	return err
+}
+
+func (h *SubscriptionHandler) Order(ctx *th.Context, update telego.Update) error {
+	query := update.CallbackQuery
+	loc := locales.Get(query.From.LanguageCode)
+	if err := ctx.Bot().AnswerCallbackQuery(ctx, &telego.AnswerCallbackQueryParams{
+		CallbackQueryID: query.ID,
+	}); err != nil {
+		return err
+	}
+
+	data, err := base64.RawURLEncoding.DecodeString(strings.TrimPrefix(query.Data, string(util.CreateRenewalOrder)))
+	if err != nil {
+		return err
+	}
+	if len(data) != 32 {
+		return errors.New("invalid renewal callback data")
+	}
+
+	subscriptionID := uuid.UUID(data[:16])
+	paymentProviderID := uuid.UUID(data[16:])
+	orderID, err := h.apiClient.CreateRenewalOrder(query.From.ID, subscriptionID, paymentProviderID)
+	if err != nil {
+		return err
+	}
+
+	ord, err := h.apiClient.GetOrder(query.From.ID, orderID)
+	if err != nil {
+		return err
+	}
+
+	pp, err := h.apiClient.GetPaymentProvider(query.From.ID, ord.PaymentProviderID)
+	if err != nil {
+		return err
+	}
+
+	p, err := h.apiClient.GetPlan(query.From.ID, ord.PlanID)
+	if err != nil {
+		return err
+	}
+
+	description := loc.Template("renew_order_description", map[string]any{
+		"PlanName":            html.EscapeString(p.Name),
+		"PaymentProviderName": html.EscapeString(pp.Name),
+		"Duration":            loc.Plural("days", ord.DurationDays),
+		"Amount":              ord.Price,
+		"Currency":            html.EscapeString(ord.Currency),
+	})
+	msg := tu.Message(tu.ID(query.Message.GetChat().ID), description)
+	msg.ParseMode = "HTML"
+	msg.ReplyMarkup = keyboards.OrderKeyboard(loc, orderID)
 	_, err = ctx.Bot().SendMessage(ctx, msg)
 
 	return err
