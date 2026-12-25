@@ -178,23 +178,22 @@ func (h *PlanHandler) CheckPayment(ctx *th.Context, update telego.Update) error 
 		return err
 	}
 
-	var msgText string
+	msg := tu.Message(tu.ID(query.Message.GetChat().ID), "")
+	msg.ParseMode = "HTML"
 	if order.Status != order2.OrderPaid {
-		msgText = loc.Text("order_not_paid")
+		msg.Text = loc.Text("order_not_paid")
 	} else if order.SubscriptionAppliedAt == nil {
-		msgText = loc.Text("order_processing")
+		msg.Text = loc.Text("order_processing")
 	} else {
 		sub, err := h.apiClient.GetSubscriptionByOrder(query.From.ID, orderID)
 		if err != nil {
 			return err
 		}
-		msgText = loc.Template("order_paid", map[string]any{
+		msg.Text = loc.Template("order_paid", map[string]any{
 			"SubscriptionURL": sub.URL,
 		})
+		msg.ReplyMarkup = keyboards.CheckPaymentKeyboard(loc, *sub.URL)
 	}
-	msg := tu.Message(tu.ID(query.Message.GetChat().ID), msgText)
-	msg.ParseMode = "HTML"
-	// msg.ReplyMarkup = keyboards.PayKeyboard(loc, paymentURL, orderID)
 	_, err = ctx.Bot().SendMessage(ctx, msg)
 
 	return err

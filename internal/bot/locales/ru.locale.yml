@@ -81,5 +81,6 @@ create_payment_button: 💵 Оплатить
 check_payment_button: ✔️ Я оплатил
 pay_button: ↪️ Перейти к оплате
 renew_button: 🔁 Продлить
+copy_url_button: 🔗 Скопировать ссылку на подключение
 
 view_subscription_button: '{{.Number}} | {{.Name}}{{if .Expired}} | Закончилась{{else if .ExpiresAt}} | До {{.ExpiresAt.Format "02.01.2006"}}{{end}}'
