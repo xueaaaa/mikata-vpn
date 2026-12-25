@@ -12,7 +12,6 @@ import (
 	"uuid"
 
 	"github.com/mymmrac/telego"
-	"github.com/xueaaaa/mikata-vpn/internal/config"
 	errors2 "github.com/xueaaaa/mikata-vpn/internal/errors"
 	"github.com/xueaaaa/mikata-vpn/internal/service/order"
 	"github.com/xueaaaa/mikata-vpn/internal/service/payment_provider"
@@ -26,7 +25,7 @@ type APIClient struct {
 	baseURL    string
 }
 
-func NewAPIClient(timeout time.Duration, cfg config.Config) *APIClient {
+func NewAPIClient(timeout time.Duration) *APIClient {
 	return &APIClient{
 		httpClient: &http.Client{Timeout: timeout},
 		baseURL:    "http://backend:8080",
@@ -354,6 +353,37 @@ func (c *APIClient) CreatePayment(telegramID int64, orderID uuid.UUID) (string, 
 	}
 
 	return respData.PaymentURL, err
+}
+
+func (c *APIClient) GetAllSubscriptions(telegramID int64) ([]subscription.Subscription, error) {
+	req, err := http.NewRequest(http.MethodGet, c.baseURL+"/api/subscription/all", nil)
+	if err != nil {
+		return nil, err
+	}
+	c.interceptUserTelegramID(req, telegramID)
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, c.handleError(resp)
+	}
+
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	var subs []subscription.Subscription
+	err = json.Unmarshal(data, &subs)
+	if err != nil {
+		return nil, err
+	}
+
+	return subs, nil
 }
 
 func (c *APIClient) GetSubscriptionByOrder(telegramID int64, orderID uuid.UUID) (subscription.Subscription, error) {

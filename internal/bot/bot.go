@@ -12,6 +12,7 @@ import (
 	"github.com/xueaaaa/mikata-vpn/internal/bot/api_client"
 	_default "github.com/xueaaaa/mikata-vpn/internal/bot/handlers/default"
 	"github.com/xueaaaa/mikata-vpn/internal/bot/handlers/plan"
+	"github.com/xueaaaa/mikata-vpn/internal/bot/handlers/subscription"
 	"github.com/xueaaaa/mikata-vpn/internal/bot/locales"
 	"github.com/xueaaaa/mikata-vpn/internal/bot/util"
 	"github.com/xueaaaa/mikata-vpn/internal/config"
@@ -31,7 +32,7 @@ func New(ctx context.Context, cfg config.Config) (*Bot, error) {
 	}
 
 	return &Bot{
-		apiClient: api_client.NewAPIClient(5*time.Second, cfg),
+		apiClient: api_client.NewAPIClient(5 * time.Second),
 		cfg:       cfg,
 		bot:       b,
 	}, nil
@@ -82,6 +83,7 @@ func (b *Bot) Run(ctx context.Context) error {
 
 	defHandler := _default.NewHandler(b.apiClient)
 	planHandler := plan.NewHandler(b.apiClient)
+	subscriptionHandler := subscription.NewHandler(b.apiClient)
 
 	bh.Handle(defHandler.Start, th.CommandEqual("start"))
 	bh.Handle(defHandler.Default, th.AnyCommand())
@@ -97,6 +99,14 @@ func (b *Bot) Run(ctx context.Context) error {
 	bh.Handle(planHandler.Order, th.CallbackDataPrefix(string(util.CreateOrder)))
 	bh.Handle(planHandler.Pay, th.CallbackDataPrefix(string(util.CreatePayment)))
 	bh.Handle(planHandler.CheckPayment, th.CallbackDataPrefix(string(util.CheckPayment)))
+
+	bh.Handle(subscriptionHandler.ViewAll, func(ctx context.Context, update telego.Update) bool {
+		if update.Message == nil || update.Message.From == nil {
+			return false
+		}
+		loc := locales.Get(update.Message.From.LanguageCode)
+		return th.TextEqual(loc.Text("my_subscriptions_button"))(ctx, update)
+	})
 
 	err = bh.Start()
 	if err != nil {
