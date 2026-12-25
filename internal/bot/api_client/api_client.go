@@ -355,6 +355,45 @@ func (c *APIClient) CreatePayment(telegramID int64, orderID uuid.UUID) (string, 
 	return respData.PaymentURL, err
 }
 
+func (c *APIClient) GetSubscription(telegramID int64, subscriptionID uuid.UUID) (subscription.Subscription, error) {
+	body := struct {
+		ID uuid.UUID `json:"id"`
+	}{subscriptionID}
+	bodyJson, err := json.Marshal(body)
+	if err != nil {
+		return subscription.Subscription{}, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, c.baseURL+"/api/subscription", bytes.NewBuffer(bodyJson))
+	if err != nil {
+		return subscription.Subscription{}, err
+	}
+	c.interceptUserTelegramID(req, telegramID)
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return subscription.Subscription{}, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return subscription.Subscription{}, c.handleError(resp)
+	}
+
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return subscription.Subscription{}, err
+	}
+
+	var sub subscription.Subscription
+	err = json.Unmarshal(data, &sub)
+	if err != nil {
+		return subscription.Subscription{}, err
+	}
+
+	return sub, nil
+}
+
 func (c *APIClient) GetAllSubscriptions(telegramID int64) ([]subscription.Subscription, error) {
 	req, err := http.NewRequest(http.MethodGet, c.baseURL+"/api/subscription/all", nil)
 	if err != nil {

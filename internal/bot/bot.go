@@ -107,6 +107,7 @@ func (b *Bot) Run(ctx context.Context) error {
 		loc := locales.Get(update.Message.From.LanguageCode)
 		return th.TextEqual(loc.Text("my_subscriptions_button"))(ctx, update)
 	})
+	bh.Handle(subscriptionHandler.View, th.CallbackDataPrefix(string(util.ViewSubscription)))
 
 	err = bh.Start()
 	if err != nil {

@@ -11,26 +11,41 @@ my_subscriptions: |
   
   Пожалуйста, выберите любую из них, чтобы узнать о ней подробнее и получить
   ссылку на подключение.
+
 days:
   one: "{{.PluralCount}} день"
   few: "{{.PluralCount}} дня"
   many: "{{.PluralCount}} дней"
   other: "{{.PluralCount}} дня"
+
 plan_description: |-
   🔲    <b>{{.Name}}</b>
 
   {{.Description}}
 
-  📊    Трафик: {{if .TrafficLimitGB}}{{.TrafficLimitGB}} ГБ{{else}}без ограничений{{end}}
-  📅    Срок действия: {{.Duration}}
-  📱    Количество устройств: {{.Devices}}
+  📊    Трафик: <b>{{if .TrafficLimitGB}}{{.TrafficLimitGB}} ГБ{{else}}без ограничений{{end}}</b>
+  📅    Срок действия: <b>{{.Duration}}</b>
+  📱    Количество устройств: <b>{{.Devices}}</b>
 order_description: |-
-  🛒    <b>Тариф: </b> {{.PlanName}}
-  💳    <b>Способ оплаты: </b> {{.PaymentProviderName}}
-  💵    <b>Сумма: </b> <code>{{.Amount}}</code> {{.Currency}}
+  🛒    Тариф: <b>{{.PlanName}}</b>
+  💳    Способ оплаты: <b>{{.PaymentProviderName}}</b>
+  💵    Сумма: <code>{{.Amount}} {{.Currency}}</code>
 payment_description: |-
   Пожалуйста, перейдите по ссылке для оплаты:
   <code>{{.URL}}</code>
+subscription_description: |-
+  📋    <b>{{.Name}}</b>
+  
+  <b>Ссылка для подключения:</b>
+  <code>{{.URL}}</code>
+  
+  Условия тарифа:
+  📊    Трафик: <b>{{if .TrafficLimitGB}}{{.TrafficLimitGB}} ГБ{{else}}без ограничений{{end}}</b>
+  📅    Срок действия: <b>{{.Duration}}</b>
+  📱    Количество устройств: <b>{{.Devices}}</b>
+  
+  Подключена: <b>{{.CreatedAt.Format "02.01.2006 15:04:05"}}</b>
+  Действует до: <b>{{if .Expired}} ❌ Закончилась{{else if .ExpiresAt}} {{.ExpiresAt.Format "02.01.2006 15:04:05"}}{{end}}</b>
 order_not_paid: |- 
   Заказ еще не оплачен. 
   Если вы уверены, что произвели оплату, пожалуйста, подождите немного времени 
