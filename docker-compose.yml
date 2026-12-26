@@ -121,3 +121,7 @@ configs:
       https://${CADDY_DOMAIN} {
           reverse_proxy remnawave:3000
       }
+      
+      https://${SUB_PAGE_DOMAIN} {
+          reverse_proxy remnawave-subscription-page:3010
+      }

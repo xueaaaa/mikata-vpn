@@ -25,6 +25,7 @@ services:
     <<: [*common, *logging, *env]
     environment:
       FRONT_END_DOMAIN: "${CADDY_DOMAIN}"
+      SUB_PUBLIC_DOMAIN: "${SUB_PAGE_DOMAIN}"
     volumes:
       - valkey-socket:/var/run/valkey
     ports:
@@ -80,6 +81,17 @@ services:
       interval: 3s
       timeout: 3s
       retries: 3
+
+  remnawave-subscription-page:
+    image: remnawave/subscription-page:8.0.1
+    container_name: remnawave-subscription-page
+    restart: always
+    environment:
+      APP_PORT: 3010
+      REMNAWAVE_PANEL_URL: http://remnawave:3000
+      REMNAWAVE_API_TOKEN: ${SUB_PAGE_API_TOKEN}
+    networks:
+      - remnawave-network
 
 networks:
   remnawave-network:

@@ -78,6 +78,8 @@ func Load() (Config, error) {
 		"TELEGRAM_API_TOKEN",
 		"TELEGRAM_WEBHOOK_ADDRESS",
 		"TELEGRAM_BACKEND_API_TOKEN",
+		"SUB_PAGE_DOMAIN",
+		"SUB_PAGE_API_TOKEN",
 	} {
 		if value, ok := os.LookupEnv(key); ok && value != "" {
 			env[key] = value
@@ -128,6 +130,12 @@ func Load() (Config, error) {
 	}
 	if _, ok := env["TELEGRAM_WEBHOOK_ADDRESS"]; !ok {
 		return Config{}, errors.New("TELEGRAM_WEBHOOK_ADDRESS is required")
+	}
+	if _, ok := env["SUB_PAGE_DOMAIN"]; !ok {
+		return Config{}, errors.New("SUB_PAGE_DOMAIN is required")
+	}
+	if _, ok := env["SUB_PAGE_API_TOKEN"]; !ok {
+		return Config{}, errors.New("SUB_PAGE_API_TOKEN is required")
 	}
 
 	rhTimeout, err := time.ParseDuration(env["SERVER_READ_HEADER_TIMEOUT"])
