@@ -4,6 +4,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 	_ "github.com/xueaaaa/mikata-vpn/docs"
+	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/notification"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/order"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/payment_provider"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan"
@@ -22,6 +23,7 @@ func NewRouter(
 	ppp plan_payment_provider.PlanPaymentProviderHandler,
 	order order.OrderHandler,
 	subscription subscription.SubscriptionHandler,
+	notification notification.NotificationHandler,
 ) chi.Router {
 	r := chi.NewRouter()
 
@@ -110,6 +112,15 @@ func NewRouter(
 			r.Get("/all", subscription.GetForUser)
 			r.Get("/order", subscription.GetByOrder)
 			r.Post("/renew", subscription.Renew)
+		})
+
+		r.Route("/notification", func(r chi.Router) {
+			r.Use(middleware.Authenticate(userService))
+			r.Use(middleware.Authorize(user2.Admin))
+
+			r.Post("/", notification.Create)
+			r.Get("/", notification.Get)
+			r.Get("/unsent", notification.GetUnsent)
 		})
 
 		r.Post("/webhooks/payments/{provider}", order.HandleWebhook)

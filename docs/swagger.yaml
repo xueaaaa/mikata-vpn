@@ -7,6 +7,79 @@ definitions:
       timestamp:
         type: string
     type: object
+  notification.CreateNotificationRequestDTO:
+    properties:
+      message:
+        type: string
+      send_at:
+        type: string
+      type:
+        allOf:
+        - $ref: '#/definitions/notification.NotificationType'
+        enum:
+        - 1
+        - 2
+        - 3
+      user_ids:
+        items:
+          type: string
+        minItems: 1
+        type: array
+        uniqueItems: true
+    required:
+    - message
+    - send_at
+    - type
+    - user_ids
+    type: object
+  notification.CreateNotificationResponseDTO:
+    properties:
+      id:
+        type: string
+    type: object
+  notification.GetNotificationRequestDTO:
+    properties:
+      id:
+        type: string
+    required:
+    - id
+    type: object
+  notification.Notification:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      message:
+        type: string
+      recipients:
+        items:
+          $ref: '#/definitions/notification.NotificationRecipient'
+        type: array
+      send_at:
+        type: string
+      type:
+        $ref: '#/definitions/notification.NotificationType'
+    type: object
+  notification.NotificationRecipient:
+    properties:
+      notification_id:
+        type: string
+      sent_at:
+        type: string
+      user_id:
+        type: string
+    type: object
+  notification.NotificationType:
+    enum:
+    - 1
+    - 2
+    - 3
+    type: integer
+    x-enum-varnames:
+    - General
+    - SubscriptionProcessed
+    - ApproachingPayment
   order.CreateOrderRequestDTO:
     properties:
       payment_provider_id:
@@ -517,6 +590,108 @@ info:
   title: Mikata VPN API
   version: "1.0"
 paths:
+  /notification/:
+    get:
+      consumes:
+      - application/json
+      description: Requires administrator access. This endpoint reads a JSON request
+        body. Browser-based Swagger UI cannot send GET bodies; use an HTTP client
+        such as curl.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/notification.GetNotificationRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/notification.Notification'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Get a notification
+      tags:
+      - Notifications
+    post:
+      consumes:
+      - application/json
+      description: Requires administrator access.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/notification.CreateNotificationRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/notification.CreateNotificationResponseDTO'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Create a notification
+      tags:
+      - Notifications
+  /notification/unsent:
+    get:
+      description: Requires administrator access.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/notification.Notification'
+            type: array
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Get unsent notifications
+      tags:
+      - Notifications
   /order/:
     get:
       consumes:

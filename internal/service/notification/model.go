@@ -16,14 +16,14 @@ const (
 type Notification struct {
 	ID         uuid.UUID               `json:"id"`
 	Recipients []NotificationRecipient `json:"recipients"`
-	Type       NotificationType
-	Message    string
-	CreatedAt  time.Time
-	SendAt     time.Time
+	Type       NotificationType        `json:"type"`
+	Message    string                  `json:"message"`
+	CreatedAt  time.Time               `json:"created_at"`
+	SendAt     time.Time               `json:"send_at"`
 }
 
 type NotificationRecipient struct {
-	NotificationID uuid.UUID
-	UserID         uuid.UUID
-	SentAt         *time.Time
+	NotificationID uuid.UUID  `json:"notification_id"`
+	UserID         uuid.UUID  `json:"user_id"`
+	SentAt         *time.Time `json:"sent_at"`
 }

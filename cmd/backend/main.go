@@ -11,6 +11,7 @@ import (
 
 	"github.com/go-playground/validator/v10"
 	"github.com/xueaaaa/mikata-vpn/internal/backend"
+	notification3 "github.com/xueaaaa/mikata-vpn/internal/backend/handlers/notification"
 	order3 "github.com/xueaaaa/mikata-vpn/internal/backend/handlers/order"
 	payment_provider3 "github.com/xueaaaa/mikata-vpn/internal/backend/handlers/payment_provider"
 	plan3 "github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan"
@@ -22,6 +23,7 @@ import (
 	"github.com/xueaaaa/mikata-vpn/internal/payment_gateway/mock"
 	"github.com/xueaaaa/mikata-vpn/internal/remnawave"
 	"github.com/xueaaaa/mikata-vpn/internal/repository"
+	"github.com/xueaaaa/mikata-vpn/internal/repository/notification"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/order"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/payment"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/payment_provider"
@@ -29,6 +31,7 @@ import (
 	"github.com/xueaaaa/mikata-vpn/internal/repository/plan_payment_provider"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/subscription"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/user"
+	notification2 "github.com/xueaaaa/mikata-vpn/internal/service/notification"
 	order2 "github.com/xueaaaa/mikata-vpn/internal/service/order"
 	payment2 "github.com/xueaaaa/mikata-vpn/internal/service/payment"
 	payment_provider2 "github.com/xueaaaa/mikata-vpn/internal/service/payment_provider"
@@ -82,6 +85,7 @@ func main() {
 	orderRepo := order.NewRepository(pool)
 	paymentRepo := payment.NewRepository(pool)
 	subscriptionRepo := subscription.NewRepository(pool)
+	notificationRepo := notification.NewRepository(pool)
 
 	// Registering services
 	ppService := payment_provider2.NewService(ppRepo)
@@ -92,6 +96,7 @@ func main() {
 	subscriptionService := subscription2.NewService(subscriptionRepo, orderRepo, remnawaveClient)
 	userService := user2.NewService(userRepo, subscriptionService)
 	paymentService := payment2.NewService(paymentRepo, subscriptionService, registry)
+	notificationService := notification2.NewService(notificationRepo)
 
 	// Registering handlers
 	userHandler := user3.NewHandler(userService, vldtor, logger)
@@ -100,6 +105,7 @@ func main() {
 	pppHandler := plan_payment_provider3.NewHandler(pppService, vldtor, logger)
 	orderHandler := order3.NewHandler(orderService, paymentService, registry, vldtor, logger)
 	subscriptionHandler := subscription3.NewHandler(subscriptionService, vldtor, logger)
+	notificationHandler := notification3.NewHandler(notificationService, vldtor, logger)
 
 	// Registering gateways
 	mockGateway := &mock.MockGateway{}
@@ -132,6 +138,7 @@ func main() {
 		pppHandler,
 		orderHandler,
 		subscriptionHandler,
+		notificationHandler,
 		cfg.Server.ReadHeaderTimeout,
 		cfg.Server.ReadTimeout,
 		cfg.Server.WriteTimeout,

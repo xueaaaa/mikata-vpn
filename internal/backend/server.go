@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/notification"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/order"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/payment_provider"
 	"github.com/xueaaaa/mikata-vpn/internal/backend/handlers/plan"
@@ -27,6 +28,7 @@ func NewServer(
 	ppp plan_payment_provider.PlanPaymentProviderHandler,
 	order order.OrderHandler,
 	subscription subscription.SubscriptionHandler,
+	notification notification.NotificationHandler,
 	readHeaderTimeout time.Duration,
 	readTimeout time.Duration,
 	writeTimeout time.Duration,
@@ -40,6 +42,7 @@ func NewServer(
 		ppp,
 		order,
 		subscription,
+		notification,
 	)
 
 	return &Server{
