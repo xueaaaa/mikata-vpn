@@ -46,5 +46,5 @@ var (
 	ErrPaymentGatewayCreate = errors.New("error creating payment in payment gateway")
 	ErrVerifyingWebhook     = errors.New("webhook cannot be verified")
 
-	ErrOrderCallbackNotEnoughArguments = errors.New("order callback has not enough arguments")
+	ErrNotificationNotFound = errors.New("notification not found")
 )

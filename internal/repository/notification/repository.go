@@ -2,12 +2,14 @@ package notification
 
 import (
 	"context"
+	errors2 "errors"
 	"fmt"
 	"time"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/xueaaaa/mikata-vpn/internal/errors"
 )
 
 type NotificationRepository interface {
@@ -122,6 +124,10 @@ func (r *notificationRepository) Get(ctx context.Context, ID uuid.UUID) (Notific
 		&notification.SendAt,
 	)
 	if err != nil {
+		if errors2.Is(err, pgx.ErrNoRows) {
+			return Notification{}, errors.ErrNotificationNotFound
+		}
+
 		return Notification{}, fmt.Errorf("get notification: %w", err)
 	}
 
