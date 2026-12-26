@@ -22,6 +22,7 @@ type SubscriptionRepository interface {
 		expiresAt time.Time,
 	) (uuid.UUID, error)
 	Get(ctx context.Context, subscriptionID uuid.UUID) (Subscription, error)
+	GetAll(ctx context.Context) ([]Subscription, error)
 	GetForUser(ctx context.Context, userID uuid.UUID) ([]Subscription, error)
 	GetByOrder(ctx context.Context, orderID uuid.UUID) (Subscription, error)
 	Renew(ctx context.Context, orderID uuid.UUID) (time.Time, error)
@@ -133,6 +134,42 @@ func (r *subscriptionRepository) Get(ctx context.Context, subscriptionID uuid.UU
 	}
 
 	return sub, nil
+}
+
+func (r *subscriptionRepository) GetAll(ctx context.Context) ([]Subscription, error) {
+	sql := `SELECT id, user_id, plan_id, remnawave_id, subscription_url, expires_at, created_at
+			FROM subscriptions
+			ORDER BY created_at ASC, id ASC;`
+
+	rows, err := r.pool.Query(ctx, sql)
+	if err != nil {
+		return nil, fmt.Errorf("get all subscriptions: %w", err)
+	}
+	defer rows.Close()
+
+	var subs []Subscription
+	for rows.Next() {
+		var sub Subscription
+		err = rows.Scan(
+			&sub.ID,
+			&sub.UserID,
+			&sub.PlanID,
+			&sub.RemnawaveID,
+			&sub.URL,
+			&sub.ExpiresAt,
+			&sub.CreatedAt,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("get all subscriptions: %w", err)
+		}
+
+		subs = append(subs, sub)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("get all subscriptions: %w", err)
+	}
+
+	return subs, nil
 }
 
 func (r *subscriptionRepository) GetForUser(ctx context.Context, userID uuid.UUID) ([]Subscription, error) {

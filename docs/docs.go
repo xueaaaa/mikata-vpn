@@ -133,6 +133,66 @@ const docTemplate = `{
                 }
             }
         },
+        "/notification/sent": {
+            "patch": {
+                "security": [
+                    {
+                        "TelegramAuth": []
+                    }
+                ],
+                "description": "Requires administrator access.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "Mark a notification as sent to a recipient",
+                "parameters": [
+                    {
+                        "description": "Request body",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/notification.MarkSentNotificationRequestDTO"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/errors.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (middleware may return plain text)"
+                    },
+                    "403": {
+                        "description": "Forbidden (middleware may return plain text)"
+                    },
+                    "404": {
+                        "description": "Not found",
+                        "schema": {
+                            "$ref": "#/definitions/errors.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error (middleware may return plain text)",
+                        "schema": {
+                            "$ref": "#/definitions/errors.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/notification/unsent": {
             "get": {
                 "security": [
@@ -2335,6 +2395,21 @@ const docTemplate = `{
             ],
             "properties": {
                 "id": {
+                    "type": "string"
+                }
+            }
+        },
+        "notification.MarkSentNotificationRequestDTO": {
+            "type": "object",
+            "required": [
+                "notification_id",
+                "user_id"
+            ],
+            "properties": {
+                "notification_id": {
+                    "type": "string"
+                },
+                "user_id": {
                     "type": "string"
                 }
             }

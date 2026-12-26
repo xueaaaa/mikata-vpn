@@ -93,10 +93,10 @@ func main() {
 	planService := plan2.NewService(planRepo)
 	pppService := plan_payment_provider2.NewService(pppRepo)
 	orderService := order2.NewService(orderRepo)
-	subscriptionService := subscription2.NewService(subscriptionRepo, orderRepo, remnawaveClient)
+	notificationService := notification2.NewService(notificationRepo)
+	subscriptionService := subscription2.NewService(notificationService, subscriptionRepo, orderRepo, remnawaveClient)
 	userService := user2.NewService(userRepo, subscriptionService)
 	paymentService := payment2.NewService(paymentRepo, subscriptionService, registry)
-	notificationService := notification2.NewService(notificationRepo)
 
 	// Registering handlers
 	userHandler := user3.NewHandler(userService, vldtor, logger)
@@ -127,6 +127,11 @@ func main() {
 	if err != nil {
 		log.Fatalf("error occurred: %s", err)
 	}
+
+	for _, t := range cfg.TelegramBot.NoticeTimes {
+		go subscriptionService.MonitorExpiring(ctx, t)
+	}
+	go subscriptionService.MonitorExpired(ctx)
 
 	// Creating a server
 	server := backend.NewServer(

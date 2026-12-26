@@ -44,6 +44,16 @@ definitions:
     required:
     - id
     type: object
+  notification.MarkSentNotificationRequestDTO:
+    properties:
+      notification_id:
+        type: string
+      user_id:
+        type: string
+    required:
+    - notification_id
+    - user_id
+    type: object
   notification.Notification:
     properties:
       created_at:
@@ -665,6 +675,44 @@ paths:
       security:
       - TelegramAuth: []
       summary: Create a notification
+      tags:
+      - Notifications
+  /notification/sent:
+    patch:
+      consumes:
+      - application/json
+      description: Requires administrator access.
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/notification.MarkSentNotificationRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "401":
+          description: Unauthorized (middleware may return plain text)
+        "403":
+          description: Forbidden (middleware may return plain text)
+        "404":
+          description: Not found
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+        "500":
+          description: Internal server error (middleware may return plain text)
+          schema:
+            $ref: '#/definitions/errors.ErrorResponse'
+      security:
+      - TelegramAuth: []
+      summary: Mark a notification as sent to a recipient
       tags:
       - Notifications
   /notification/unsent:

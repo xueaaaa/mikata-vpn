@@ -2,12 +2,14 @@ package config
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"strconv"
 	"time"
 	"uuid"
 
 	"github.com/joho/godotenv"
+	"gopkg.in/yaml.v3"
 )
 
 type Config struct {
@@ -49,6 +51,7 @@ type telegramBot struct {
 	Addr        string
 	Token       string
 	WebhookAddr string
+	NoticeTimes []time.Duration
 }
 
 func Load() (Config, error) {
@@ -77,6 +80,7 @@ func Load() (Config, error) {
 		"TELEGRAM_BOT_ADDRESS",
 		"TELEGRAM_API_TOKEN",
 		"TELEGRAM_WEBHOOK_ADDRESS",
+		"TELEGRAM_NOTICE_TIMES",
 		"TELEGRAM_BACKEND_API_TOKEN",
 		"SUB_PAGE_DOMAIN",
 		"SUB_PAGE_API_TOKEN",
@@ -174,6 +178,18 @@ func Load() (Config, error) {
 		tokenID = uuid.Nil()
 	}
 
+	var noticeTimes []time.Duration
+	if raw, ok := env["TELEGRAM_NOTICE_TIMES"]; ok {
+		if err := yaml.Unmarshal([]byte(raw), &noticeTimes); err != nil {
+			return Config{}, fmt.Errorf("TELEGRAM_NOTICE_TIMES: %w", err)
+		}
+		for i, duration := range noticeTimes {
+			if duration <= 0 {
+				return Config{}, fmt.Errorf("TELEGRAM_NOTICE_TIMES[%d] must be positive", i)
+			}
+		}
+	}
+
 	aUsername, _ := env["ADMIN_USERNAME"]
 
 	return Config{
@@ -204,6 +220,7 @@ func Load() (Config, error) {
 			Addr:        env["TELEGRAM_BOT_ADDRESS"],
 			Token:       env["TELEGRAM_API_TOKEN"],
 			WebhookAddr: env["TELEGRAM_WEBHOOK_ADDRESS"],
+			NoticeTimes: noticeTimes,
 		},
 	}, nil
 }

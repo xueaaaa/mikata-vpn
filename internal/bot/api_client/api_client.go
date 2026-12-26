@@ -13,6 +13,7 @@ import (
 
 	"github.com/mymmrac/telego"
 	errors2 "github.com/xueaaaa/mikata-vpn/internal/errors"
+	"github.com/xueaaaa/mikata-vpn/internal/service/notification"
 	"github.com/xueaaaa/mikata-vpn/internal/service/order"
 	"github.com/xueaaaa/mikata-vpn/internal/service/payment_provider"
 	"github.com/xueaaaa/mikata-vpn/internal/service/plan"
@@ -504,6 +505,71 @@ func (c *APIClient) CreateRenewalOrder(
 	}
 
 	return result.OrderID, nil
+}
+
+func (c *APIClient) GetUnsent(telegramID int64) ([]notification.Notification, error) {
+	req, err := http.NewRequest(http.MethodGet, c.baseURL+"/api/notification/unsent", nil)
+	if err != nil {
+		return nil, err
+	}
+	c.interceptUserTelegramID(req, telegramID)
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, c.handleError(resp)
+	}
+
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	var notifications []notification.Notification
+	err = json.Unmarshal(data, &notifications)
+	if err != nil {
+		return nil, err
+	}
+
+	return notifications, nil
+}
+
+func (c *APIClient) MarkSent(
+	telegramID int64,
+	notificationID uuid.UUID,
+	userID uuid.UUID,
+) error {
+	body := struct {
+		NotificationID uuid.UUID `json:"notification_id"`
+		UserID         uuid.UUID `json:"user_id"`
+	}{notificationID, userID}
+	bodyJson, err := json.Marshal(body)
+	if err != nil {
+		return err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, c.baseURL+"/api/notification/sent", bytes.NewBuffer(bodyJson))
+	if err != nil {
+		return err
+	}
+	c.interceptUserTelegramID(req, telegramID)
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusNoContent {
+		return c.handleError(resp)
+	}
+
+	return nil
 }
 
 func (c *APIClient) interceptUserTelegramID(req *http.Request, telegramID int64) {

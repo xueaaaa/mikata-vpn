@@ -18,13 +18,16 @@ type NotificationService interface {
 	) (uuid.UUID, error)
 	GetUnsent(ctx context.Context) ([]Notification, error)
 	Get(ctx context.Context, ID uuid.UUID) (Notification, error)
+	MarkSent(ctx context.Context, notificationID uuid.UUID, userID uuid.UUID) error
 }
 
 type notificationsService struct {
 	repository notification.NotificationRepository
 }
 
-func NewService(repository notification.NotificationRepository) NotificationService {
+func NewService(
+	repository notification.NotificationRepository,
+) NotificationService {
 	return &notificationsService{
 		repository: repository,
 	}
@@ -55,6 +58,10 @@ func (s *notificationsService) Get(ctx context.Context, ID uuid.UUID) (Notificat
 	}
 
 	return toNotification(dbModel), nil
+}
+
+func (s *notificationsService) MarkSent(ctx context.Context, notificationID uuid.UUID, userID uuid.UUID) error {
+	return s.repository.MarkSent(ctx, notificationID, userID)
 }
 
 func toNotification(n notification.Notification) Notification {

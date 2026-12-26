@@ -22,6 +22,7 @@ type NotificationRepository interface {
 	) (uuid.UUID, error)
 	GetUnsent(ctx context.Context) ([]Notification, error)
 	Get(ctx context.Context, ID uuid.UUID) (Notification, error)
+	MarkSent(ctx context.Context, notificationID uuid.UUID, userID uuid.UUID) error
 }
 
 type notificationRepository struct {
@@ -159,6 +160,22 @@ func (r *notificationRepository) Get(ctx context.Context, ID uuid.UUID) (Notific
 	}
 
 	return notification, nil
+}
+
+func (r *notificationRepository) MarkSent(ctx context.Context, notificationID uuid.UUID, userID uuid.UUID) error {
+	sql := `UPDATE notification_recipients
+			SET sent_at = COALESCE(sent_at, now())
+			WHERE notification_id = $1 AND user_id = $2;`
+
+	tag, err := r.pool.Exec(ctx, sql, notificationID, userID)
+	if err != nil {
+		return fmt.Errorf("mark notification as sent: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return errors.ErrNotificationNotFound
+	}
+
+	return nil
 }
 
 func (r *notificationRepository) createNotificationRecipient(

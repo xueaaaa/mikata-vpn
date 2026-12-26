@@ -11,6 +11,7 @@ const (
 	General NotificationType = iota + 1
 	SubscriptionProcessed
 	ApproachingPayment
+	SubscriptionExpired
 )
 
 type Notification struct {

@@ -9,11 +9,13 @@ import (
 	"github.com/xueaaaa/mikata-vpn/internal/remnawave"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/order"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/subscription"
+	"github.com/xueaaaa/mikata-vpn/internal/service/notification"
 	order2 "github.com/xueaaaa/mikata-vpn/internal/service/order"
 )
 
 type SubscriptionService interface {
 	Get(ctx context.Context, ID uuid.UUID) (Subscription, error)
+	GetAll(ctx context.Context) ([]Subscription, error)
 	GetForUser(ctx context.Context, userID uuid.UUID) ([]Subscription, error)
 	GetByOrder(ctx context.Context, orderID uuid.UUID) (Subscription, error)
 	CreateRenewalOrder(
@@ -24,20 +26,25 @@ type SubscriptionService interface {
 	) (uuid.UUID, error)
 	Fulfill(ctx context.Context, orderID uuid.UUID) error
 	BlockForUser(ctx context.Context, userID uuid.UUID, blocked bool) error
+	MonitorExpiring(ctx context.Context, noticeTime time.Duration)
+	MonitorExpired(ctx context.Context)
 }
 
 type subscriptionService struct {
+	notificationService    notification.NotificationService
 	subscriptionRepository subscription.SubscriptionRepository
 	orderRepository        order.OrderRepository
 	remnawaveClient        *remnawave.Client
 }
 
 func NewService(
+	notificationService notification.NotificationService,
 	subscriptionRepository subscription.SubscriptionRepository,
 	orderRepository order.OrderRepository,
 	remnawaveClient *remnawave.Client,
 ) SubscriptionService {
 	return &subscriptionService{
+		notificationService:    notificationService,
 		subscriptionRepository: subscriptionRepository,
 		orderRepository:        orderRepository,
 		remnawaveClient:        remnawaveClient,
@@ -51,6 +58,20 @@ func (s *subscriptionService) Get(ctx context.Context, ID uuid.UUID) (Subscripti
 	}
 
 	return toSubscription(dbModel), nil
+}
+
+func (s *subscriptionService) GetAll(ctx context.Context) ([]Subscription, error) {
+	dbModels, err := s.subscriptionRepository.GetAll(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	subs := make([]Subscription, len(dbModels))
+	for i, v := range dbModels {
+		subs[i] = toSubscription(v)
+	}
+
+	return subs, nil
 }
 
 func (s *subscriptionService) GetForUser(ctx context.Context, userID uuid.UUID) ([]Subscription, error) {
@@ -117,10 +138,24 @@ func (s *subscriptionService) Fulfill(
 	}
 
 	if o.SubscriptionID == nil {
-		return s.create(ctx, o)
+		if err = s.create(ctx, o); err != nil {
+			return err
+		}
+	} else {
+		if err = s.renew(ctx, o); err != nil {
+			return err
+		}
 	}
 
-	return s.renew(ctx, o)
+	_, _ = s.notificationService.Create(
+		ctx,
+		[]uuid.UUID{o.UserID},
+		notification.SubscriptionProcessed,
+		"",
+		time.Now(),
+	)
+
+	return err
 }
 
 func (s *subscriptionService) BlockForUser(
@@ -150,6 +185,81 @@ func (s *subscriptionService) BlockForUser(
 	}
 
 	return nil
+}
+
+func (s *subscriptionService) MonitorExpiring(ctx context.Context, noticeTime time.Duration) {
+	lastCheck := time.Now()
+	t := time.NewTicker(1 * time.Minute)
+	defer t.Stop()
+
+loop:
+	for {
+		select {
+		case <-t.C:
+			subs, err := s.GetAll(ctx)
+			if err != nil {
+				break
+			}
+
+			now := time.Now()
+			for _, v := range subs {
+				if v.ExpiresAt == nil {
+					continue
+				}
+
+				notifyAt := v.ExpiresAt.Add(-noticeTime)
+				if notifyAt.After(lastCheck) && !notifyAt.After(now) && v.ExpiresAt.After(now) {
+					_, _ = s.notificationService.Create(
+						ctx,
+						[]uuid.UUID{v.UserID},
+						notification.ApproachingPayment,
+						noticeTime.String(),
+						now,
+					)
+				}
+			}
+			lastCheck = now
+		case <-ctx.Done():
+			break loop
+		}
+	}
+}
+
+func (s *subscriptionService) MonitorExpired(ctx context.Context) {
+	lastCheck := time.Now()
+	t := time.NewTicker(1 * time.Minute)
+	defer t.Stop()
+
+loop:
+	for {
+		select {
+		case <-t.C:
+			subs, err := s.GetAll(ctx)
+			if err != nil {
+				break
+			}
+
+			now := time.Now()
+			for _, v := range subs {
+				if v.ExpiresAt == nil {
+					continue
+				}
+
+				if v.ExpiresAt.After(lastCheck) && !v.ExpiresAt.After(now) {
+					_, _ = s.notificationService.Create(
+						ctx,
+						[]uuid.UUID{v.UserID},
+						notification.SubscriptionExpired,
+						"",
+						now,
+					)
+				}
+			}
+			lastCheck = now
+		case <-ctx.Done():
+			break loop
+		}
+	}
 }
 
 func (s *subscriptionService) create(

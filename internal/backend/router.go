@@ -121,6 +121,7 @@ func NewRouter(
 			r.Post("/", notification.Create)
 			r.Get("/", notification.Get)
 			r.Get("/unsent", notification.GetUnsent)
+			r.Patch("/sent", notification.MarkSent)
 		})
 
 		r.Post("/webhooks/payments/{provider}", order.HandleWebhook)

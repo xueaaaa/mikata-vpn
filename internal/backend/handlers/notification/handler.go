@@ -17,6 +17,7 @@ type NotificationHandler interface {
 	Create(w http.ResponseWriter, r *http.Request)
 	Get(w http.ResponseWriter, r *http.Request)
 	GetUnsent(w http.ResponseWriter, r *http.Request)
+	MarkSent(w http.ResponseWriter, r *http.Request)
 }
 
 type notificationHandler struct {
@@ -182,4 +183,66 @@ func (h *notificationHandler) GetUnsent(w http.ResponseWriter, r *http.Request) 
 	}
 
 	util.WriteResponse(w, http.StatusOK, notifications)
+}
+
+// MarkSent godoc
+// @Summary Mark a notification as sent to a recipient
+// @Description Requires administrator access.
+// @Tags Notifications
+// @Accept json
+// @Produce json
+// @Security TelegramAuth
+// @Param request body MarkSentNotificationRequestDTO true "Request body"
+// @Success 204 "No content"
+// @Failure 400 {object} errors.ErrorResponse "Invalid request"
+// @Failure 401 "Unauthorized (middleware may return plain text)"
+// @Failure 403 "Forbidden (middleware may return plain text)"
+// @Failure 404 {object} errors.ErrorResponse "Not found"
+// @Failure 500 {object} errors.ErrorResponse "Internal server error (middleware may return plain text)"
+// @Router /notification/sent [patch]
+func (h *notificationHandler) MarkSent(w http.ResponseWriter, r *http.Request) {
+	defer r.Body.Close()
+
+	data, err := io.ReadAll(r.Body)
+	if err != nil {
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	var dto MarkSentNotificationRequestDTO
+	err = json.Unmarshal(data, &dto)
+	if err != nil {
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	err = h.validator.StructCtx(r.Context(), dto)
+	if err != nil {
+		valErr := util.CompileValidationError(err)
+		switch {
+		case errors2.Is(valErr, errors.ErrInternalServerError):
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, valErr.Error())
+		default:
+			util.WriteError(w, http.StatusBadRequest, valErr.Error())
+		}
+
+		return
+	}
+
+	err = h.service.MarkSent(r.Context(), dto.NotificationID, dto.UserID)
+	if err != nil {
+		switch {
+		case errors2.Is(err, errors.ErrNotificationNotFound):
+			util.WriteError(w, http.StatusNotFound, err.Error())
+		default:
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, errors.ErrInternalServerError.Error())
+		}
+		return
+	}
+
+	util.WriteResponse(w, http.StatusNoContent, nil)
 }
