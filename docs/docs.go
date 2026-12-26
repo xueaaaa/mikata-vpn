@@ -96,7 +96,7 @@ const docTemplate = `{
                 "summary": "Create a notification",
                 "parameters": [
                     {
-                        "description": "Request body",
+                        "description": "Set user_ids to [] to notify all unblocked users at creation time.",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -2362,7 +2362,8 @@ const docTemplate = `{
                     "enum": [
                         1,
                         2,
-                        3
+                        3,
+                        4
                     ],
                     "allOf": [
                         {
@@ -2372,7 +2373,6 @@ const docTemplate = `{
                 },
                 "user_ids": {
                     "type": "array",
-                    "minItems": 1,
                     "uniqueItems": true,
                     "items": {
                         "type": "string"
@@ -2449,6 +2449,9 @@ const docTemplate = `{
                 "sent_at": {
                     "type": "string"
                 },
+                "telegram_id": {
+                    "type": "integer"
+                },
                 "user_id": {
                     "type": "string"
                 }
@@ -2459,12 +2462,14 @@ const docTemplate = `{
             "enum": [
                 1,
                 2,
-                3
+                3,
+                4
             ],
             "x-enum-varnames": [
                 "General",
                 "SubscriptionProcessed",
-                "ApproachingPayment"
+                "ApproachingPayment",
+                "SubscriptionExpired"
             ]
         },
         "order.CreateOrderRequestDTO": {

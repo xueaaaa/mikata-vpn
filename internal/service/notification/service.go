@@ -70,6 +70,7 @@ func toNotification(n notification.Notification) Notification {
 		recipients[j] = NotificationRecipient{
 			NotificationID: r.NotificationID,
 			UserID:         r.UserID,
+			TelegramID:     r.TelegramID,
 			SentAt:         r.SentAt,
 		}
 	}

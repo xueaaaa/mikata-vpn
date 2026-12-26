@@ -52,10 +52,22 @@ func (r *notificationRepository) Create(ctx context.Context, userIDs []uuid.UUID
 		return uuid.Nil(), fmt.Errorf("create notification: %w", err)
 	}
 
-	for _, uID := range userIDs {
-		err = r.createNotificationRecipient(ctx, tx, id, uID)
+	if userIDs != nil && len(userIDs) == 0 {
+		sql = `INSERT INTO notification_recipients (notification_id, user_id)
+				SELECT $1, id
+				FROM users
+				WHERE blocked = false;`
+
+		_, err = tx.Exec(ctx, sql, id)
 		if err != nil {
 			return uuid.Nil(), fmt.Errorf("create notification: %w", err)
+		}
+	} else {
+		for _, uID := range userIDs {
+			err = r.createNotificationRecipient(ctx, tx, id, uID)
+			if err != nil {
+				return uuid.Nil(), fmt.Errorf("create notification: %w", err)
+			}
 		}
 	}
 
@@ -70,12 +82,14 @@ func (r *notificationRepository) GetUnsent(ctx context.Context) ([]Notification,
 	sql := `SELECT n.id
 			FROM notifications n
 			WHERE n.send_at <= now()
-  				AND EXISTS (
-      				SELECT 1
-      				FROM notification_recipients nr
-      				WHERE nr.notification_id = n.id
-        			AND nr.sent_at IS NULL
-      				)
+			  AND EXISTS (
+				SELECT 1
+				FROM notification_recipients nr
+				JOIN users u ON u.id = nr.user_id
+				WHERE nr.notification_id = n.id
+				  AND nr.sent_at IS NULL
+				  AND u.blocked = false
+			  )
 			ORDER BY n.created_at ASC;`
 
 	rows, err := r.pool.Query(ctx, sql)
@@ -132,9 +146,11 @@ func (r *notificationRepository) Get(ctx context.Context, ID uuid.UUID) (Notific
 		return Notification{}, fmt.Errorf("get notification: %w", err)
 	}
 
-	sql = `SELECT notification_id, user_id, sent_at
-			FROM notification_recipients
-			WHERE notification_id = $1;`
+	sql = `SELECT nr.notification_id, nr.user_id, u.telegram_id, nr.sent_at
+			FROM notification_recipients nr
+			JOIN users u ON u.id = nr.user_id
+			WHERE nr.notification_id = $1
+			  AND u.blocked = false;`
 
 	rows, err := r.pool.Query(ctx, sql, notification.ID)
 	if err != nil {
@@ -147,6 +163,7 @@ func (r *notificationRepository) Get(ctx context.Context, ID uuid.UUID) (Notific
 		err = rows.Scan(
 			&recipient.NotificationID,
 			&recipient.UserID,
+			&recipient.TelegramID,
 			&recipient.SentAt,
 		)
 		if err != nil {

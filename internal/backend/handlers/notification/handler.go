@@ -45,7 +45,7 @@ func NewHandler(
 // @Accept json
 // @Produce json
 // @Security TelegramAuth
-// @Param request body CreateNotificationRequestDTO true "Request body"
+// @Param request body CreateNotificationRequestDTO true "Set user_ids to [] to notify all unblocked users at creation time."
 // @Success 201 {object} CreateNotificationResponseDTO
 // @Failure 400 {object} errors.ErrorResponse "Invalid request"
 // @Failure 401 "Unauthorized (middleware may return plain text)"

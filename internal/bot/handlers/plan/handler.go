@@ -1,6 +1,8 @@
 package plan
 
 import (
+	"errors"
+	"html"
 	"strings"
 	"time"
 	"uuid"
@@ -178,23 +180,44 @@ func (h *PlanHandler) CheckPayment(ctx *th.Context, update telego.Update) error 
 		return err
 	}
 
-	msg := tu.Message(tu.ID(query.Message.GetChat().ID), "")
-	msg.ParseMode = "HTML"
+	chatID := query.Message.GetChat().ID
+	msg := tu.Message(tu.ID(chatID), "")
 	if order.Status != order2.OrderPaid {
 		msg.Text = loc.Text("order_not_paid")
 	} else if order.SubscriptionAppliedAt == nil {
 		msg.Text = loc.Text("order_processing")
 	} else {
-		sub, err := h.apiClient.GetSubscriptionByOrder(query.From.ID, orderID)
+		msg, err = OrderPaidMessage(h.apiClient, loc, chatID, query.From.ID, orderID)
 		if err != nil {
 			return err
 		}
-		msg.Text = loc.Template("order_paid", map[string]any{
-			"SubscriptionURL": sub.URL,
-		})
-		msg.ReplyMarkup = keyboards.CheckPaymentKeyboard(loc, *sub.URL)
 	}
 	_, err = ctx.Bot().SendMessage(ctx, msg)
 
 	return err
+}
+
+func OrderPaidMessage(
+	apiClient *api_client.APIClient,
+	loc locales.Locale,
+	chatID int64,
+	telegramID int64,
+	orderID uuid.UUID,
+) (*telego.SendMessageParams, error) {
+	sub, err := apiClient.GetSubscriptionByOrder(telegramID, orderID)
+	if err != nil {
+		return nil, err
+	}
+	if sub.URL == nil || *sub.URL == "" {
+		return nil, errors.New("subscription URL is missing")
+	}
+
+	description := loc.Template("order_paid", map[string]any{
+		"SubscriptionURL": html.EscapeString(*sub.URL),
+	})
+	msg := tu.Message(tu.ID(chatID), description)
+	msg.ParseMode = "HTML"
+	msg.ReplyMarkup = keyboards.CheckPaymentKeyboard(loc, *sub.URL)
+
+	return msg, nil
 }

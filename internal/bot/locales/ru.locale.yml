@@ -15,6 +15,21 @@ days:
   few: "{{.PluralCount}} дня"
   many: "{{.PluralCount}} дней"
   other: "{{.PluralCount}} дня"
+hours:
+  one: "{{.PluralCount}} час"
+  few: "{{.PluralCount}} часа"
+  many: "{{.PluralCount}} часов"
+  other: "{{.PluralCount}} часа"
+minutes:
+  one: "{{.PluralCount}} минута"
+  few: "{{.PluralCount}} минуты"
+  many: "{{.PluralCount}} минут"
+  other: "{{.PluralCount}} минуты"
+
+subscription_processed: ✅ Оплата прошла успешно. Ссылка для подключения доступна в разделе «Мои подписки».
+approaching_payment: ⏳ Подписка закончится через {{.Duration}}. Продлить её можно в разделе «Мои подписки».
+subscription_expiring: ⏳ Срок действия подписки скоро закончится. Продлить её можно в разделе «Мои подписки».
+subscription_expired: Срок действия подписки истёк. Продлить её можно в разделе «Мои подписки».
 
 plan_description: |-
   🔲    <b>{{.Name}}</b>

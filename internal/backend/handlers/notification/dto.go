@@ -8,7 +8,7 @@ import (
 )
 
 type CreateNotificationRequestDTO struct {
-	UserIDs []uuid.UUID                   `json:"user_ids" validate:"required,min=1,unique,dive,required"`
+	UserIDs []uuid.UUID                   `json:"user_ids" validate:"required,unique,dive,required"`
 	Type    notification.NotificationType `json:"type" validate:"required,oneof=1 2 3 4"`
 	Message string                        `json:"message" validate:"required"`
 	SendAt  time.Time                     `json:"send_at" validate:"required"`

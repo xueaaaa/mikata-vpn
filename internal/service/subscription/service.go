@@ -151,7 +151,7 @@ func (s *subscriptionService) Fulfill(
 		ctx,
 		[]uuid.UUID{o.UserID},
 		notification.SubscriptionProcessed,
-		"",
+		o.ID.String(),
 		time.Now(),
 	)
 

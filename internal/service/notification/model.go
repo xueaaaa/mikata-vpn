@@ -26,5 +26,6 @@ type Notification struct {
 type NotificationRecipient struct {
 	NotificationID uuid.UUID  `json:"notification_id"`
 	UserID         uuid.UUID  `json:"user_id"`
+	TelegramID     int64      `json:"telegram_id"`
 	SentAt         *time.Time `json:"sent_at"`
 }
