@@ -1,0 +1,106 @@
+welcome: |-
+  🛠 Управление Mikata VPN
+  Выберите раздел в меню. В каждом разделе есть подсказки по командам.
+plans_button: "📋 Тарифы"
+users_button: "👤 Пользователи"
+providers_button: "💳 Провайдеры"
+prices_button: "💰 Цены"
+notifications_button: "🔔 Уведомления"
+provider_button: "Провайдер"
+plan_button: "Тариф"
+
+plans: |-
+  Выберите тариф, чтобы посмотреть его настройки и цены.
+
+  /plan ID
+  /new_plan Название | дни | устройства | ГБ | описание
+  /edit_plan ID поле значение
+
+  Поля тарифа
+  name — название
+  description — описание
+  days — срок в днях
+  devices — число устройств
+  traffic — лимит в ГБ
+
+  Для безлимитного трафика или удаления описания укажите «-».
+  Пример
+  /new_plan Семейный | 30 | 5 | - | Для всей семьи
+providers: |-
+  /provider ID — открыть провайдера
+  /new_provider код название — добавить
+  /edit_provider ID название — переименовать
+
+  ID провайдера можно найти в карточке цены.
+prices: |-
+  /price ID — посмотреть цену
+  /new_price ID_тарифа ID_провайдера сумма валюта
+  /edit_price ID price сумма
+  /edit_price ID currency валюта
+
+  Пример суммы и валюты — 199.90 RUB.
+users: |-
+  /user Telegram_ID — найти пользователя, заблокировать или удалить
+  /username Telegram_ID имя — изменить имя
+
+  Пример
+  /user 123456789
+notifications: |-
+  /notify UUID текст — отправить сообщение через клиентского бота
+  /notification ID — проверить доставку
+  /unsent — посмотреть очередь
+
+  UUID указан в карточке пользователя. Для нескольких получателей перечислите UUID через запятую без пробелов.
+plan: |-
+  {{.Item.Name}} · {{if .Item.IsActive}}включён{{else}}выключен{{end}}
+  ID {{.Item.ID}}
+  {{with .Item.Description}}{{.}}{{end}}
+
+  Срок — {{.Duration}}
+  Устройств — {{.Item.DevicesSupported}}
+  Трафик — {{with .Item.TrafficLimitGB}}{{.}} ГБ{{else}}без ограничений{{end}}
+provider: |-
+  {{.Item.Name}} · {{if .Item.IsActive}}включён{{else}}выключен{{end}}
+  ID {{.Item.ID}}
+  Код — {{.Item.Code}}
+price: |-
+  {{.Item.Price}} {{.Item.Currency}} · {{if .Item.IsActive}}включена{{else}}выключена{{end}}
+  ID {{.Item.ID}}
+  Тариф — {{.Item.PlanID}}
+  Провайдер — {{.Item.PaymentProviderID}}
+user: |-
+  {{with .Item.Username}}@{{.}}{{else}}Без имени{{end}} · {{if .Item.Blocked}}заблокирован{{else}}активен{{end}}
+  Telegram ID {{.Item.TelegramID}}
+  UUID {{.Item.ID}}
+notification: |-
+  Уведомление {{.Item.ID}}
+  Отправлено {{.Sent}} из {{.Total}}
+
+  {{.Item.Message}}
+days:
+  one: "{{.PluralCount}} день"
+  few: "{{.PluralCount}} дня"
+  many: "{{.PluralCount}} дней"
+  other: "{{.PluralCount}} дня"
+
+enable: "Включить"
+disable: "Выключить"
+block: "Заблокировать"
+unblock: "Разблокировать"
+delete: "Удалить"
+confirm: "Да, удалить"
+cancel: "Отмена"
+confirm_delete: "Удалить запись {{.ID}}? Отменить удаление будет невозможно."
+cancelled: "Удаление отменено."
+created: "Запись {{.ID}} создана. Включите её, когда будете готовы."
+saved: "Изменения сохранены."
+queued: "Уведомление {{.ID}} добавлено в очередь."
+empty: "Очередь пуста."
+unsent: "Выберите уведомление для проверки доставки."
+invalid: "Проверьте параметры команды. Подсказки доступны в меню /start."
+error: "Не удалось выполнить запрос. Проверьте состояние записи перед повтором."
+forbidden: "Сервис отклонил запрос. Проверьте права администратора."
+not_found: "Запись не найдена."
+conflict: "Операция конфликтует с существующими данными."
+unknown_command: "Неизвестная команда. Откройте меню через /start."
+view: "Открыть запись"

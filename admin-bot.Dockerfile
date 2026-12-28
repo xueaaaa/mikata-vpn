@@ -1,0 +1,20 @@
+FROM golang:1.27-alpine AS builder
+
+WORKDIR /app
+
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY . .
+
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /app/admin-bot ./cmd/admin-bot
+
+FROM gcr.io/distroless/static-debian12
+
+COPY --from=builder /app/admin-bot /admin-bot
+
+EXPOSE 8080
+
+USER nonroot:nonroot
+
+ENTRYPOINT ["/admin-bot"]

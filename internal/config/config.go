@@ -39,6 +39,10 @@ const (
 	TelegramBackendAPIToken string = "TELEGRAM_BACKEND_API_TOKEN"
 	TelegramUsername        string = "TELEGRAM_USERNAME"
 
+	TelegramAdminBotAddress     string = "TELEGRAM_ADMIN_BOT_ADDRESS"
+	TelegramAdminAPIToken       string = "TELEGRAM_ADMIN_API_TOKEN"
+	TelegramAdminWebhookAddress string = "TELEGRAM_ADMIN_WEBHOOK_ADDRESS"
+
 	SubPageDomain   string = "SUB_PAGE_DOMAIN"
 	SubPageAPIToken string = "SUB_PAGE_API_TOKEN"
 
@@ -47,12 +51,13 @@ const (
 )
 
 type Config struct {
-	Server       server
-	Postgres     postgres
-	DefaultAdmin defaultAdmin
-	Remnawave    remnawave
-	TelegramBot  telegramBot
-	Platega      platega
+	Server           server
+	Postgres         postgres
+	DefaultAdmin     defaultAdmin
+	Remnawave        remnawave
+	TelegramBot      telegramBot
+	TelegramAdminBot telegramBot
+	Platega          platega
 }
 
 type server struct {
@@ -187,6 +192,11 @@ func Load() (Config, error) {
 			WebhookAddr: os.Getenv(TelegramWebhookAddress),
 			Username:    os.Getenv(TelegramUsername),
 			NoticeTimes: noticeTimes,
+		},
+		TelegramAdminBot: telegramBot{
+			Addr:        os.Getenv(TelegramAdminBotAddress),
+			Token:       os.Getenv(TelegramAdminAPIToken),
+			WebhookAddr: os.Getenv(TelegramAdminWebhookAddress),
 		},
 		Platega: platega{
 			MerchantID: os.Getenv(PlategaMerchantID),
