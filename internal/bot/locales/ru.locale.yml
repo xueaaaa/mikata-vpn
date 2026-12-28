@@ -1,3 +1,9 @@
+channel_link: https://t.me/mikatavpn
+
+start: |
+  ❗ Перед началом работы с ботом, пожалуйста, подпишитесь на наш канал.
+not_subscribed: |
+  ❌ Вы не подписаны на канал. Пожалуйста, убедитесь, что вы подписались, и попробуйте еще раз.
 welcome: |
   👋 Добро пожаловать в Mikata VPN.
   Нажмите «Купить», чтобы посмотреть доступные тарифы.
@@ -88,6 +94,8 @@ order_paid: |-
   ❗ Для установки на устройства Apple, возможно, потребуется поменять регион App Store. Это связано с активными блокировками конфигураторов VPN-соединений в российском регионе.
 unknown_command: Неизвестная команда! Воспользуйтесь доступными командами из меню бота.
 
+subscribe_button: ↪️ Подписаться
+check_subscription_button: ✔️ Я подписался
 buy_button: 💳 Купить
 my_subscriptions_button: 📋 Мои подписки
 create_payment_button: 💵 Оплатить
@@ -96,5 +104,4 @@ pay_button: ↪️ Перейти к оплате
 renew_button: 🔁 Продлить
 copy_url_button: 🔗 Скопировать ссылку на подключение
 visit_url_button: ↪ Перейти по ссылке
-
 view_subscription_button: '{{.Number}} | {{.Name}}{{if .Expired}} | Закончилась{{else if .ExpiresAt}} | До {{.ExpiresAt.Format "02.01.2006"}}{{end}}'

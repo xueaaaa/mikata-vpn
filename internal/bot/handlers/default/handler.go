@@ -1,6 +1,9 @@
 package _default
 
 import (
+	"net/url"
+	"strings"
+
 	"github.com/mymmrac/telego"
 	th "github.com/mymmrac/telego/telegohandler"
 	tu "github.com/mymmrac/telego/telegoutil"
@@ -38,10 +41,107 @@ func (h *DefaultHandler) Start(ctx *th.Context, update telego.Update) error {
 		return err
 	}
 
-	msg := tu.Message(tu.ID(update.Message.Chat.ID), loc.Text("welcome"))
-
-	msg.ReplyMarkup = keyboards.DefaultKeyboard(loc)
+	msg := tu.Message(tu.ID(update.Message.Chat.ID), loc.Text("start"))
+	msg.ReplyMarkup = keyboards.StartKeyboard(loc, loc.Text("channel_link"))
 	_, err := ctx.Bot().SendMessage(ctx, msg)
 
 	return err
+}
+
+func (h *DefaultHandler) RequireSubscription(ctx *th.Context, update telego.Update) error {
+	var user *telego.User
+	var chatID int64
+
+	switch {
+	case update.Message != nil && update.Message.From != nil:
+		user = update.Message.From
+		chatID = update.Message.Chat.ID
+	case update.CallbackQuery != nil && update.CallbackQuery.Message != nil:
+		user = &update.CallbackQuery.From
+		chatID = update.CallbackQuery.Message.GetChat().ID
+	default:
+		return nil
+	}
+
+	loc := locales.Get(user.LanguageCode)
+
+	subscribed, err := isSubscribed(ctx, user.ID, loc.Text("channel_link"))
+	if err != nil {
+		return err
+	}
+
+	if subscribed {
+		return ctx.Next(update)
+	}
+
+	if query := update.CallbackQuery; query != nil {
+		if err = ctx.Bot().AnswerCallbackQuery(ctx, &telego.AnswerCallbackQueryParams{
+			CallbackQueryID: query.ID,
+		}); err != nil {
+			return err
+		}
+	}
+
+	msg := tu.Message(tu.ID(chatID), loc.Text("start"))
+	msg.ReplyMarkup = keyboards.StartKeyboard(loc, loc.Text("channel_link"))
+	_, err = ctx.Bot().SendMessage(ctx, msg)
+
+	return err
+}
+
+func (h *DefaultHandler) ProceedSubscription(ctx *th.Context, update telego.Update) error {
+	query := update.CallbackQuery
+	loc := locales.Get(query.From.LanguageCode)
+
+	subscribed, err := isSubscribed(ctx, query.From.ID, loc.Text("channel_link"))
+	if err != nil {
+		return err
+	}
+
+	if subscribed {
+		if err = ctx.Bot().AnswerCallbackQuery(ctx, &telego.AnswerCallbackQueryParams{
+			CallbackQueryID: query.ID,
+		}); err != nil {
+			return err
+		}
+
+		msg := tu.Message(tu.ID(query.Message.GetChat().ID), loc.Text("welcome"))
+		msg.ReplyMarkup = keyboards.DefaultKeyboard(loc)
+		_, err = ctx.Bot().SendMessage(ctx, msg)
+
+		return err
+	} else {
+		if err = ctx.Bot().AnswerCallbackQuery(ctx, &telego.AnswerCallbackQueryParams{
+			CallbackQueryID: query.ID,
+			Text:            loc.Text("not_subscribed"),
+		}); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func isSubscribed(ctx *th.Context, userID int64, link string) (bool, error) {
+	u, err := url.Parse(link)
+	if err != nil {
+		return false, err
+	}
+
+	member, err := ctx.Bot().GetChatMember(ctx, &telego.GetChatMemberParams{
+		ChatID: telego.ChatID{Username: "@" + strings.TrimPrefix(u.Path, "/")},
+		UserID: userID,
+	})
+	if err != nil {
+		return false, err
+	}
+
+	switch member.MemberStatus() {
+	case telego.MemberStatusCreator,
+		telego.MemberStatusAdministrator,
+		telego.MemberStatusMember:
+		return true, nil
+	}
+
+	return false, nil
 }

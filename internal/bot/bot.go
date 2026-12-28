@@ -90,7 +90,10 @@ func (b *Bot) Run(ctx context.Context) error {
 	subscriptionHandler := subscription.NewHandler(b.apiClient)
 
 	bh.Handle(defHandler.Start, th.CommandEqual("start"))
+	bh.Handle(defHandler.ProceedSubscription, th.CallbackDataPrefix(string(util.CheckSubscription)))
 	bh.Handle(defHandler.Default, th.AnyCommand())
+
+	bh.Use(defHandler.RequireSubscription)
 
 	bh.Handle(planHandler.Buy, func(ctx context.Context, update telego.Update) bool {
 		if update.Message == nil || update.Message.From == nil {
