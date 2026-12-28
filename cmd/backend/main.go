@@ -132,6 +132,7 @@ func main() {
 		go subscriptionService.MonitorExpiring(ctx, t)
 	}
 	go subscriptionService.MonitorExpired(ctx)
+	go subscriptionService.MonitorUnfulfilled(ctx)
 
 	// Creating a server
 	server := backend.NewServer(

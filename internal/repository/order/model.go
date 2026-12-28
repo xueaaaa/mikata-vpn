@@ -24,4 +24,5 @@ type Order struct {
 	UpdatedAt             time.Time
 	PaidAt                *time.Time
 	SubscriptionAppliedAt *time.Time
+	RemnawaveSyncedAt     *time.Time
 }

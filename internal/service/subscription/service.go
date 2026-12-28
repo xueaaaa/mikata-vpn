@@ -2,6 +2,7 @@ package subscription
 
 import (
 	"context"
+	"log"
 	"time"
 	"uuid"
 
@@ -28,6 +29,7 @@ type SubscriptionService interface {
 	BlockForUser(ctx context.Context, userID uuid.UUID, blocked bool) error
 	MonitorExpiring(ctx context.Context, noticeTime time.Duration)
 	MonitorExpired(ctx context.Context)
+	MonitorUnfulfilled(ctx context.Context)
 }
 
 type subscriptionService struct {
@@ -133,7 +135,7 @@ func (s *subscriptionService) Fulfill(
 		return err
 	}
 
-	if o.PaidAt == nil || o.Status != int(order2.OrderPaid) {
+	if o.PaidAt == nil || o.Status != int(order2.OrderPaid) || o.RemnawaveSyncedAt != nil {
 		return nil
 	}
 
@@ -147,6 +149,11 @@ func (s *subscriptionService) Fulfill(
 		}
 	}
 
+	marked, err := s.orderRepository.MarkSynced(ctx, o.ID)
+	if err != nil || !marked {
+		return err
+	}
+
 	_, _ = s.notificationService.Create(
 		ctx,
 		[]uuid.UUID{o.UserID},
@@ -155,7 +162,7 @@ func (s *subscriptionService) Fulfill(
 		time.Now(),
 	)
 
-	return err
+	return nil
 }
 
 func (s *subscriptionService) BlockForUser(
@@ -198,7 +205,7 @@ loop:
 		case <-t.C:
 			subs, err := s.GetAll(ctx)
 			if err != nil {
-				break
+				continue loop
 			}
 
 			now := time.Now()
@@ -236,7 +243,7 @@ loop:
 		case <-t.C:
 			subs, err := s.GetAll(ctx)
 			if err != nil {
-				break
+				continue loop
 			}
 
 			now := time.Now()
@@ -258,6 +265,33 @@ loop:
 			lastCheck = now
 		case <-ctx.Done():
 			break loop
+		}
+	}
+}
+
+func (s *subscriptionService) MonitorUnfulfilled(ctx context.Context) {
+	t := time.NewTicker(1 * time.Minute)
+	defer t.Stop()
+
+	for {
+		select {
+		case <-t.C:
+			orders, err := s.orderRepository.GetUnsynced(ctx)
+			if err != nil {
+				log.Printf("get unsynced orders: %v", err)
+				continue
+			}
+
+			for _, o := range orders {
+				if ctx.Err() != nil {
+					return
+				}
+				if err := s.Fulfill(ctx, o.ID); err != nil {
+					log.Printf("fulfill order %s: %v", o.ID, err)
+				}
+			}
+		case <-ctx.Done():
+			return
 		}
 	}
 }
