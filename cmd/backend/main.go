@@ -21,6 +21,7 @@ import (
 	"github.com/xueaaaa/mikata-vpn/internal/config"
 	"github.com/xueaaaa/mikata-vpn/internal/payment_gateway"
 	"github.com/xueaaaa/mikata-vpn/internal/payment_gateway/mock"
+	"github.com/xueaaaa/mikata-vpn/internal/payment_gateway/platega"
 	"github.com/xueaaaa/mikata-vpn/internal/remnawave"
 	"github.com/xueaaaa/mikata-vpn/internal/repository"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/notification"
@@ -110,6 +111,8 @@ func main() {
 	// Registering gateways
 	mockGateway := &mock.MockGateway{}
 	mockGateway.Init(logger, "https://mockgateway.com/api/base/rukassa-hr4odh", 5*time.Second)
+	plategaGateway := platega.NewGateway(cfg)
+	plategaGateway.Init(logger, "https://api.payplatform.cc", 5*time.Second)
 
 	// Adding gateways to registry
 	_, err = registry.Register(
@@ -117,6 +120,15 @@ func main() {
 		"mock",
 		true,
 		mockGateway,
+	)
+	if err != nil {
+		log.Fatalf("error occurred: %s", err)
+	}
+	_, err = registry.Register(
+		"platega",
+		"Platega",
+		true,
+		plategaGateway,
 	)
 	if err != nil {
 		log.Fatalf("error occurred: %s", err)

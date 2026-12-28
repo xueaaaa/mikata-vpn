@@ -119,6 +119,7 @@ configs:
       }
 
       https://${CADDY_DOMAIN} {
+          reverse_proxy /api/webhooks/* backend:8080
           reverse_proxy remnawave:3000
       }
       

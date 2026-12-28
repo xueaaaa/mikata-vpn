@@ -18,6 +18,7 @@ type Config struct {
 	DefaultAdmin defaultAdmin
 	Remnawave    remnawave
 	TelegramBot  telegramBot
+	Platega      platega
 }
 
 type server struct {
@@ -51,7 +52,13 @@ type telegramBot struct {
 	Addr        string
 	Token       string
 	WebhookAddr string
+	Username    string
 	NoticeTimes []time.Duration
+}
+
+type platega struct {
+	MerchantID string
+	Secret     string
 }
 
 func Load() (Config, error) {
@@ -82,8 +89,11 @@ func Load() (Config, error) {
 		"TELEGRAM_WEBHOOK_ADDRESS",
 		"TELEGRAM_NOTICE_TIMES",
 		"TELEGRAM_BACKEND_API_TOKEN",
+		"TELEGRAM_USERNAME",
 		"SUB_PAGE_DOMAIN",
 		"SUB_PAGE_API_TOKEN",
+		"PLATEGA_MERCHANT_ID",
+		"PLATEGA_SECRET",
 	} {
 		if value, ok := os.LookupEnv(key); ok && value != "" {
 			env[key] = value
@@ -135,11 +145,20 @@ func Load() (Config, error) {
 	if _, ok := env["TELEGRAM_WEBHOOK_ADDRESS"]; !ok {
 		return Config{}, errors.New("TELEGRAM_WEBHOOK_ADDRESS is required")
 	}
+	if _, ok := env["TELEGRAM_USERNAME"]; !ok {
+		return Config{}, errors.New("TELEGRAM_USERNAME is required")
+	}
 	if _, ok := env["SUB_PAGE_DOMAIN"]; !ok {
 		return Config{}, errors.New("SUB_PAGE_DOMAIN is required")
 	}
 	if _, ok := env["SUB_PAGE_API_TOKEN"]; !ok {
 		return Config{}, errors.New("SUB_PAGE_API_TOKEN is required")
+	}
+	if _, ok := env["PLATEGA_MERCHANT_ID"]; !ok {
+		return Config{}, errors.New("PLATEGA_MERCHANT_ID is required")
+	}
+	if _, ok := env["PLATEGA_SECRET"]; !ok {
+		return Config{}, errors.New("PLATEGA_SECRET is required")
 	}
 
 	rhTimeout, err := time.ParseDuration(env["SERVER_READ_HEADER_TIMEOUT"])
@@ -220,7 +239,12 @@ func Load() (Config, error) {
 			Addr:        env["TELEGRAM_BOT_ADDRESS"],
 			Token:       env["TELEGRAM_API_TOKEN"],
 			WebhookAddr: env["TELEGRAM_WEBHOOK_ADDRESS"],
+			Username:    env["TELEGRAM_USERNAME"],
 			NoticeTimes: noticeTimes,
+		},
+		platega{
+			MerchantID: env["PLATEGA_MERCHANT_ID"],
+			Secret:     env["PLATEGA_SECRET"],
 		},
 	}, nil
 }
