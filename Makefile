@@ -1,6 +1,6 @@
 include .env
 
-.PHONY: up down restart logs ps db-shell migrate-up migrate-down test vet check ngrok mock-webhook
+.PHONY: up down restart logs ps db-shell migrate-up migrate-down test test-race vet check ngrok mock-webhook
 
 up:
 	docker compose up --build -d
@@ -28,6 +28,9 @@ migrate-down:
 
 test:
 	go test -v ./...
+
+test-race:
+	CGO_ENABLED=1 go test -race ./...
 
 vet:
 	go vet ./...

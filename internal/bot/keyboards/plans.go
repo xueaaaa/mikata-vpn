@@ -16,7 +16,7 @@ func PlansKeyboard(apiClient *api_client.APIClient, telegramID int64) *telego.In
 		return nil
 	}
 
-	slices.DeleteFunc(plans, func(p plan.Plan) bool {
+	plans = slices.DeleteFunc(plans, func(p plan.Plan) bool {
 		return !p.IsActive
 	})
 

@@ -17,7 +17,7 @@ func PlanKeyboard(apiClient *api_client.APIClient, telegramID int64, planID uuid
 		return nil
 	}
 
-	slices.DeleteFunc(ppps, func(pps plan_payment_provider.PlanPaymentProvider) bool {
+	ppps = slices.DeleteFunc(ppps, func(pps plan_payment_provider.PlanPaymentProvider) bool {
 		return !pps.IsActive
 	})
 

@@ -54,7 +54,7 @@ func (r *userRepositoryMock) Delete(_ context.Context, _ int64) error {
 }
 
 func TestUserService_Get(t *testing.T) {
-	service := NewService(&userRepositoryMock{})
+	service := NewService(&userRepositoryMock{}, nil)
 	got, err := service.Get(context.Background(), 10)
 	if err != nil {
 		t.Fatalf("get user: %v", err)
@@ -70,7 +70,7 @@ func TestUserService_Get(t *testing.T) {
 }
 
 func TestUserService_Get_WithoutUsername(t *testing.T) {
-	service := NewService(&userRepositoryMock{})
+	service := NewService(&userRepositoryMock{}, nil)
 	got, err := service.Get(context.Background(), 11)
 	if err != nil {
 		t.Fatalf("get user: %v", err)
@@ -81,7 +81,7 @@ func TestUserService_Get_WithoutUsername(t *testing.T) {
 }
 
 func TestUserService_Get_UserNotFound(t *testing.T) {
-	service := NewService(&userRepositoryMock{})
+	service := NewService(&userRepositoryMock{}, nil)
 	got, err := service.Get(context.Background(), 67)
 	if !errors.Is(err, domain.ErrUserNotFound) {
 		t.Errorf("expected user not found, got %v", err)
@@ -92,7 +92,7 @@ func TestUserService_Get_UserNotFound(t *testing.T) {
 }
 
 func TestUserService_Get_InternalError(t *testing.T) {
-	service := NewService(&userRepositoryMock{})
+	service := NewService(&userRepositoryMock{}, nil)
 	got, err := service.Get(context.Background(), 68)
 	if !errors.Is(err, io.ErrUnexpectedEOF) {
 		t.Errorf("expected repository error, got %v", err)
