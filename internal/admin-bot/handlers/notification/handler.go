@@ -29,13 +29,15 @@ func (h *NotificationHandler) Create(ctx *th.Context, update telego.Update) erro
 	if message == "" {
 		return util.ErrInvalidInput
 	}
-	var ids []uuid.UUID
-	for _, value := range strings.Split(raw, ",") {
-		id, err := util.ID(value)
-		if err != nil {
-			return err
+	ids := []uuid.UUID{}
+	if raw != "all" {
+		for _, value := range strings.Split(raw, ",") {
+			id, err := util.ID(value)
+			if err != nil {
+				return err
+			}
+			ids = append(ids, id)
 		}
-		ids = append(ids, id)
 	}
 	id, err := h.apiClient.CreateNotification(admin, ids, notification.General, message, time.Now().UTC())
 	if err != nil {

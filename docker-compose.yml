@@ -55,7 +55,6 @@ services:
         condition: service_started
 
   admin-bot:
-    profiles: [admin-bot]
     build:
       context: .
       dockerfile: admin-bot.Dockerfile
