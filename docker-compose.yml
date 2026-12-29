@@ -138,6 +138,8 @@ configs:
       https://${CADDY_DOMAIN} {
           reverse_proxy /swagger/* backend:8080
           reverse_proxy /api/webhooks/* backend:8080
+          reverse_proxy /api/webhooks/* bot:8080
+          reverse_proxy /api/webhooks/* admin-bot:8080
           reverse_proxy remnawave:3000
       }
       
