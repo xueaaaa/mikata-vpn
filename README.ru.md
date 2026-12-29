@@ -16,6 +16,13 @@
 
   <br><br>
 
+  > [!IMPORTANT]
+  > Данный репозиторий демонстрирует возможности разработки и не предназначен для нарушения законодательства какой-либо страны. Использование VPN строго регулируется законодательством вашего государства. Пожалуйста, используйте этот исходный код исключительно в соответствии с законом.
+  >
+  > Автор не несет ответственности за любые производные проекты, созданные на основе данного исходного кода.
+
+  <br><br>
+
   <a href="#возможности">Возможности</a> ·
   <a href="#установка">Установка</a> ·
   <a href="#настройка">Настройка</a> ·
@@ -30,151 +37,76 @@
 
 ## Возможности
 
-Пользователь выбирает тариф в Telegram, оплачивает его удобным способом и получает ссылку на подписку. Бэкенд обрабатывает вебхук платёжной системы и обновляет доступ в Remnawave.
+Mikata VPN помогает продавать VPN-подписки через Telegram. Пользователь выбирает тариф и оплачивает его в боте. После подтверждения платежа Mikata обновляет доступ в Remnawave.
 
-| Компонент | Возможности |
-| --- | --- |
-| Telegram-бот | Проверка подписки на канал, выбор тарифа, покупка, продление и просмотр подписки. |
-| Бот администратора | Управление тарифами и пользователями, настройка цен для каждого способа оплаты, рассылка уведомлений. |
-| Remnawave | Управление доступом к VPN и страница подписки на своём домене. |
-
-<details>
-<summary>Архитектура</summary>
-
-```mermaid
-flowchart TD
-    U[Telegram bot] --> API[Go backend]
-    A[Admin bot] --> API
-    API --> DB[(PostgreSQL)]
-    API -->|Create payment| P[Платёжные шлюзы]
-    P -->|Webhook via Caddy| API
-    API --> R[Remnawave]
-    S[Subscription page] --> R
-    R --> N[VPN nodes]
-```
-
-</details>
+- **В пользовательском боте** можно купить или продлить подписку, проверить срок действия и получить ссылку для подключения.
+- **В боте администратора** можно создавать тарифы, назначать цены для разных способов оплаты, управлять пользователями и отправлять рассылки.
 
 ## Установка
 
-Понадобятся Docker с поддержкой `include` в Compose v2, два бота от [BotFather](https://t.me/BotFather), публичный Telegram-канал и учётные данные подключённого платёжного шлюза. Направьте домены панели и страницы подписки на сервер. VPN-узлы подключаются отдельно в Remnawave.
+Понадобятся Docker Compose с поддержкой `include`, два бота от [BotFather](https://t.me/BotFather), публичный Telegram-канал и аккаунт в платёжной системе. Направьте на сервер два домена — для панели и для страницы подписки.
 
 ```sh
 git clone https://github.com/xueaaaa/mikata-vpn.git
 cd mikata-vpn
+cp -n .env.example .env
+cp -n remnawave/.env.example remnawave/.env
 ```
 
-### 1. Подготовьте окружение
+## Настройка
 
-Создайте оба файла из раздела [Настройка](#настройка). При первом запуске оставьте `SUB_PAGE_API_TOKEN` пустым до второго шага. В [локализации бота](internal/bot/locales/ru.locale.yml) укажите ссылку на свой публичный канал в `channel_link` и добавьте пользовательского бота в администраторы канала.
+### 1. Заполните два файла окружения
 
-#### Вебхуки Telegram
+- [`.env`](.env.example) — задайте пароли для базы и панели, укажите оба домена, токены ботов и данные платёжной системы. В `ADMIN_TELEGRAM_ID` впишите свой числовой ID в Telegram, в `TELEGRAM_USERNAME` — имя пользовательского бота без `@`. Поле `SUB_PAGE_API_TOKEN` пока оставьте пустым.
+- [`remnawave/.env`](remnawave/.env.example) — сгенерируйте новый `APP_SECRET`. Задайте отдельный пароль для базы Remnawave и укажите его в `POSTGRES_PASSWORD` и `DATABASE_URL`.
 
-Для обоих ботов достаточно домена панели. В [docker-compose.yml](docker-compose.yml) найдите раздел `configs.caddyfile.content` и добавьте два маршрута Telegram в существующий блок панели. Целиком блок будет выглядеть так.
+Замените `panel.example.com` на домен панели во всех трёх строках. Боты сами зарегистрируют вебхуки при запуске.
 
-```caddyfile
-https://${CADDY_DOMAIN} {
-    reverse_proxy /telegram/bot bot:8080
-    reverse_proxy /telegram/admin admin-bot:8080
-    reverse_proxy /swagger/* backend:8080
-    reverse_proxy /api/webhooks/* backend:8080
-    reverse_proxy remnawave:3000
-}
+```dotenv
+CADDY_DOMAIN=panel.example.com
+TELEGRAM_WEBHOOK_ADDRESS=https://panel.example.com/api/webhooks/bot
+TELEGRAM_ADMIN_WEBHOOK_ADDRESS=https://panel.example.com/api/webhooks/admin-bot
 ```
 
-В `.env` укажите адреса вебхуков по образцу ниже, заменив `panel.example.com` доменом панели. При запуске каждый бот сам регистрирует свой URL в Telegram. Caddy передаёт запрос в нужный контейнер, сохраняя путь.
+Укажите ссылку на свой канал в поле `channel_link` в [файле локализации](internal/bot/locales/ru.locale.yml). Добавьте пользовательского бота в администраторы канала, чтобы он мог проверять подписку.
 
-### 2. Запустите Remnawave
+### 2. Запустите панель
 
 ```sh
-docker compose config --quiet
 docker compose up -d --build caddy remnawave-init
-docker compose logs remnawave-init
 ```
 
-Если регистрация открыта, `remnawave-init` создаст администратора панели с данными из `.env`. Войдите в панель по адресу `https://panel.example.com`, создайте API-токен для страницы подписки и запишите его в `SUB_PAGE_API_TOKEN` в корневом `.env`.
+Откройте домен панели и войдите в Remnawave с логином и паролем администратора из `.env`. Создайте API-токен для страницы подписки и вставьте его в `SUB_PAGE_API_TOKEN` в корневом `.env`. Подключите VPN-узлы в Remnawave.
 
-### 3. Запустите Mikata VPN
+### 3. Запустите все сервисы
 
 ```sh
 docker compose up -d --build
 docker compose ps -a
-docker compose logs -f backend bot admin-bot
 ```
 
-Бэкенд ждёт завершения `migrate` и `remnawave-init`. Для обоих контейнеров нормальный статус — `Exited (0)`.
+Отправьте `/start` обоим ботам. В боте администратора должно открыться меню управления.
 
-### 4. Настройте платёжные шлюзы
+### 4. Подключите оплату
 
-Получите список зарегистрированных провайдеров. Поле `code` нужно для адреса вебхука, а `id` — для привязки цены к тарифу.
+Посмотрите, какие платёжные провайдеры зарегистрированы в системе.
 
 ```sh
 docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT id, code FROM payment_providers;"'
 ```
 
-В кабинете каждого платёжного шлюза укажите адрес уведомлений `https://panel.example.com/api/webhooks/payments/<code>`. Вместо `<code>` подставьте код соответствующего провайдера. Маршрут для платёжных вебхуков уже есть в Caddy.
+В кабинете платёжной системы укажите адрес для уведомлений об оплате — `https://panel.example.com/api/webhooks/payments/<code>`. Подставьте домен панели и значение из столбца `code`. Значение `id` понадобится для настройки цены.
 
-### 5. Добавьте первый тариф
+### 5. Создайте первый тариф
 
-В боте администратора создайте тариф на 30 дней для трёх устройств без ограничения трафика. Подставьте ID тарифа из ответа бота и ID провайдера из шага 4. Для каждого дополнительного провайдера повторите команду `/new_price`.
+Отправьте команды боту администратора. Во второй команде подставьте ID тарифа из ответа бота и ID провайдера из шага 4.
 
 ```text
 /new_plan Standard | 30 | 3 | - | Monthly access
 /new_price <plan_id> <provider_id> 199.90 RUB
 ```
 
-**Новые тарифы и цены по умолчанию отключены.** Откройте `/price <price_id>` и `/plan <plan_id>` в боте администратора и включите оба. Затем отправьте `/start` пользовательскому боту и проверьте, что тариф и способ оплаты доступны.
-
-## Настройка
-
-### `.env`
-
-Создайте файл в корне репозитория по образцу ниже. Замените значения-заглушки и не добавляйте оба файла окружения в Git. Бэкенду нужен доступ на запись в `.env` для сохранения собственного токена Remnawave.
-
-```dotenv
-SERVER_ADDRESS=:8080
-POSTGRES_USER=mikata
-POSTGRES_PASSWORD=CHANGE_ME
-POSTGRES_DB=mikata
-
-CADDY_BIND_IP=0.0.0.0
-CADDY_HTTPS_PORT=443
-CADDY_DOMAIN=panel.example.com
-SUB_PAGE_DOMAIN=sub.example.com
-SUB_PAGE_API_TOKEN=
-
-REMNAWAVE_URL=http://remnawave:3000
-REMNAWAVE_ADMIN_USERNAME=admin
-REMNAWAVE_ADMIN_PASSWORD=CHANGE_ME
-
-ADMIN_TELEGRAM_ID=123456789
-TELEGRAM_BOT_ADDRESS=:8080
-TELEGRAM_API_TOKEN=USER_BOT_TOKEN
-TELEGRAM_USERNAME=your_bot
-TELEGRAM_WEBHOOK_ADDRESS=https://panel.example.com/telegram/bot
-
-TELEGRAM_ADMIN_BOT_ADDRESS=:8080
-TELEGRAM_ADMIN_API_TOKEN=ADMIN_BOT_TOKEN
-TELEGRAM_ADMIN_WEBHOOK_ADDRESS=https://panel.example.com/telegram/admin
-```
-
-В `ADMIN_TELEGRAM_ID` укажите числовой ID своего аккаунта Telegram. В `TELEGRAM_USERNAME` укажите имя пользовательского бота без `@`.
-
-Добавьте в этот же файл учётные данные платёжных шлюзов. Перед запуском проверьте список `requiredEnv` и имена переменных в [config.go](internal/config/config.go). Бэкенд требует заполнить все переменные из этого списка, даже если провайдер отключён.
-
-### `remnawave/.env`
-
-Возьмите шаблон окружения для [Remnawave](https://github.com/remnawave/backend) v3. Сгенерируйте новые секреты и задайте отдельные учётные данные PostgreSQL. В строке подключения используйте эти данные и имена сервисов из [Compose](remnawave/docker-compose.yml).
-
-```dotenv
-APP_PORT=3000
-METRICS_PORT=3001
-POSTGRES_USER=remnawave
-POSTGRES_PASSWORD=CHANGE_ME
-POSTGRES_DB=remnawave
-DATABASE_URL=postgresql://remnawave:CHANGE_ME@remnawave-db:5432/remnawave
-REDIS_SOCKET=/var/run/valkey/valkey.sock
-```
+Получится тариф на 30 дней для трёх устройств без ограничения трафика. Откройте `/price <price_id>` и `/plan <plan_id>`, затем включите цену и тариф. Для каждого дополнительного способа оплаты создайте и включите отдельную цену через `/new_price`.
 
 ## Документация
 

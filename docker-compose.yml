@@ -9,6 +9,7 @@ services:
       - "${CADDY_BIND_IP}:${CADDY_HTTPS_PORT}:443"
     networks:
       - remnawave-network
+      - public-net
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile
@@ -137,9 +138,9 @@ configs:
 
       https://${CADDY_DOMAIN} {
           reverse_proxy /swagger/* backend:8080
+          reverse_proxy /api/webhooks/bot bot:8080
+          reverse_proxy /api/webhooks/admin-bot admin-bot:8080
           reverse_proxy /api/webhooks/* backend:8080
-          reverse_proxy /api/webhooks/* bot:8080
-          reverse_proxy /api/webhooks/* admin-bot:8080
           reverse_proxy remnawave:3000
       }
       
