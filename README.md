@@ -15,28 +15,20 @@
   <img src="https://img.shields.io/badge/Telegram-26A5E4?style=flat-square&logo=telegram&logoColor=white">
   <img src="https://img.shields.io/badge/License-PolyForm_Noncommercial-8250DF?style=flat-square">
 
-  <br><br>
-
-  > [!IMPORTANT]
-  > This repository demonstrates development capabilities and is not intended to violate the laws of any country. The use of a VPN is strictly regulated by the jurisdiction of your state. Please use this source code solely in compliance with the law.
-  >
-  > The author assumes no responsibility for any derivative projects based on this source code.
-
-  <br><br>
-
   <a href="#features">Features</a> ·
   <a href="#installation">Installation</a> ·
   <a href="#configuration">Configuration</a> ·
   <a href="#documentation">Documentation</a> ·
   <a href="#license">License</a>
 
-  <br><br>
-
   <b>🇬🇧 English</b> | <a href="README.ru.md">🇷🇺 Русский</a>
 
-  <br><br>
-
 </div>
+
+> [!IMPORTANT]
+> This repository demonstrates development capabilities and is not intended to violate the laws of any country. The use of a VPN is strictly regulated by the jurisdiction of your state. Please use this source code solely in compliance with the law.
+>
+> The author assumes no responsibility for any derivative projects based on this source code.
 
 ## Features
 
