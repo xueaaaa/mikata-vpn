@@ -19,16 +19,14 @@ services:
     build:
       context: .
       dockerfile: backend.Dockerfile
+    restart: unless-stopped
     group_add:
       - "1000"
     volumes:
       - ./.env:/app/.env
     working_dir: /app
-    ports:
-      - "8080:8080"
     networks:
-      - public-net
-      - private-net # TODO: backend should be internal only too
+      - private-net
       - remnawave-network
     depends_on:
       db:
@@ -42,6 +40,7 @@ services:
     build:
       context: .
       dockerfile: bot.Dockerfile
+    restart: unless-stopped
     volumes:
       - ./.env:/app/.env
     working_dir: /app
@@ -58,6 +57,7 @@ services:
     build:
       context: .
       dockerfile: admin-bot.Dockerfile
+    restart: unless-stopped
     volumes:
       - ./.env:/app/.env
     working_dir: /app
@@ -87,6 +87,7 @@ services:
 
   db:
     image: postgres:18
+    restart: unless-stopped
     env_file:
       - .env
     networks:
@@ -135,6 +136,7 @@ configs:
       }
 
       https://${CADDY_DOMAIN} {
+          reverse_proxy /swagger/* backend:8080
           reverse_proxy /api/webhooks/* backend:8080
           reverse_proxy remnawave:3000
       }

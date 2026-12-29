@@ -118,7 +118,7 @@ func main() {
 	_, err = registry.Register(
 		"mock",
 		"mock",
-		true,
+		false,
 		mockGateway,
 	)
 	if err != nil {
