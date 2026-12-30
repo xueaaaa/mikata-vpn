@@ -30,6 +30,9 @@ func TestLoad(t *testing.T) {
 	setupEnv(t)
 	t.Setenv(ServerReadTimeout, "3s")
 	t.Setenv(TelegramNoticeTimes, "[24h, 30m]")
+	t.Setenv(TelegramAcceptMessages, "true")
+	t.Setenv(TelegramAcceptNewOrders, "true")
+	t.Setenv(TelegramAcceptRenewals, "false")
 	t.Setenv(AdminUsername, "admin")
 
 	cfg, err := Load()
