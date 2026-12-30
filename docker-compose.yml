@@ -45,6 +45,8 @@ services:
       context: .
       dockerfile: bot.Dockerfile
     restart: unless-stopped
+    group_add:
+      - "1000"
     volumes:
       - ./.env:/app/.env
     working_dir: /app
@@ -63,6 +65,8 @@ services:
       context: .
       dockerfile: admin-bot.Dockerfile
     restart: unless-stopped
+    group_add:
+      - "1000"
     volumes:
       - ./.env:/app/.env
     working_dir: /app
