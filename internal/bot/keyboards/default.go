@@ -10,9 +10,12 @@ func DefaultKeyboard(loc locales.Locale) *telego.ReplyKeyboardMarkup {
 	buyButton := tu.KeyboardButton(loc.Text("buy_button"))
 	buyButton.Style = "success"
 	mySubsButton := tu.KeyboardButton(loc.Text("my_subscriptions_button"))
+	mySubsButton.Style = "primary"
+	supportButton := tu.KeyboardButton(loc.Text("contacts_button"))
 
 	return tu.Keyboard(
 		tu.KeyboardRow(buyButton),
 		tu.KeyboardRow(mySubsButton),
+		tu.KeyboardRow(supportButton),
 	).WithResizeKeyboard()
 }

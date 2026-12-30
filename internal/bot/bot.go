@@ -93,6 +93,13 @@ func (b *Bot) Run(ctx context.Context) error {
 
 	bh.Handle(defHandler.Start, th.CommandEqual("start"))
 	bh.Handle(defHandler.ProceedSubscription, th.CallbackDataPrefix(string(util.CheckSubscription)))
+	bh.Handle(defHandler.Contacts, func(ctx context.Context, update telego.Update) bool {
+		if update.Message == nil || update.Message.From == nil {
+			return false
+		}
+		loc := locales.Get(update.Message.From.LanguageCode)
+		return th.TextEqual(loc.Text("contacts_button"))(ctx, update)
+	})
 	bh.Handle(defHandler.Default, th.AnyCommand())
 
 	bh.Use(defHandler.RequireSubscription)

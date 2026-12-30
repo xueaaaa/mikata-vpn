@@ -1,4 +1,6 @@
 channel_link: https://t.me/mikatavpn
+contact_email: mikata-vpn@outlook.com
+contact_telegram: "@mikata_vpn"
 
 not_accepting_messages: ❌ В данный момент бот не принимает сообщения. Приносим свои извинения. Пожалуйста, повторите попытку позже.
 start: |
@@ -8,7 +10,7 @@ not_subscribed: |
 welcome: |
   👋 Добро пожаловать в Mikata VPN.
   Нажмите «Купить», чтобы посмотреть доступные тарифы.
-buy: |-
+buy: |
   Здесь представлены все доступные терифы.
   
   Пожалуйста, выберите ниже любой из них, чтобы прочитать подробную информацию и перейти к оплате.
@@ -16,6 +18,11 @@ my_subscriptions: |
   Здесь представлены все ваши оплаченные подписки.
   
   Пожалуйста, выберите любую из них, чтобы узнать о ней подробнее и получить ссылку на подключение.
+contacts: |
+  ☎️ Если у вас возникли любые вопросы или предложения по работе сервиса, пожалуйста, свяжитесь с нами любым удобным способом:
+  
+  ✉️ Электронная почта: {{.Email}}
+  📱 Telegram: {{.Telegram}}
 
 days:
   one: "{{.PluralCount}} день"
@@ -101,6 +108,7 @@ subscribe_button: ↪️ Подписаться
 check_subscription_button: ✔️ Я подписался
 buy_button: 💳 Купить
 my_subscriptions_button: 📋 Мои подписки
+contacts_button: 💬 Контакты
 create_payment_button: 💵 Оплатить
 check_payment_button: ✔️ Я оплатил
 pay_button: ↪️ Перейти к оплате

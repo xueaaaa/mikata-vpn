@@ -49,6 +49,19 @@ func (h *DefaultHandler) Start(ctx *th.Context, update telego.Update) error {
 	return err
 }
 
+func (h *DefaultHandler) Contacts(ctx *th.Context, update telego.Update) error {
+	loc := locales.Get(update.Message.From.LanguageCode)
+
+	txt := loc.Template("contacts", map[string]any{
+		"Email":    loc.Text("contact_email"),
+		"Telegram": loc.Text("contact_telegram"),
+	})
+	msg := tu.Message(tu.ID(update.Message.Chat.ID), txt)
+	_, err := ctx.Bot().SendMessage(ctx, msg)
+
+	return err
+}
+
 func (h *DefaultHandler) AcceptMessage(ctx *th.Context, update telego.Update) error {
 	var user *telego.User
 	var chatID int64
