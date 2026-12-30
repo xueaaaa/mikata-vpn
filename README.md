@@ -113,6 +113,8 @@ docker compose restart bot
 
 To enable processing again, change the specified variable to `true`.
 
+Similarly, it is possible to disable the placement and renewal of orders by modifying environment variables `TELEGRAM_ACCEPT_NEW_ORDERS` and `TELEGRAM_ACCEPT_RENEWALS`.
+
 ## Documentation
 
 - **API** · [OpenAPI JSON](docs/swagger.json) · [YAML](docs/swagger.yaml) · Swagger UI at `https://panel.example.com/swagger/index.html`

@@ -15,6 +15,7 @@ import (
 	"github.com/xueaaaa/mikata-vpn/internal/bot/keyboards"
 	"github.com/xueaaaa/mikata-vpn/internal/bot/locales"
 	"github.com/xueaaaa/mikata-vpn/internal/bot/util"
+	"github.com/xueaaaa/mikata-vpn/internal/config"
 	"github.com/xueaaaa/mikata-vpn/internal/service/plan"
 )
 
@@ -26,6 +27,46 @@ func NewHandler(apiClient *api_client.APIClient) *SubscriptionHandler {
 	return &SubscriptionHandler{
 		apiClient: apiClient,
 	}
+}
+
+func (h *SubscriptionHandler) AcceptRenewal(ctx *th.Context, update telego.Update) error {
+	var user *telego.User
+	var chatID int64
+
+	switch {
+	case update.Message != nil && update.Message.From != nil:
+		user = update.Message.From
+		chatID = update.Message.Chat.ID
+	case update.CallbackQuery != nil && update.CallbackQuery.Message != nil:
+		user = &update.CallbackQuery.From
+		chatID = update.CallbackQuery.Message.GetChat().ID
+	default:
+		return nil
+	}
+
+	loc := locales.Get(user.LanguageCode)
+
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+
+	if cfg.TelegramBot.AcceptRenewals {
+		return ctx.Next(update)
+	}
+
+	if query := update.CallbackQuery; query != nil {
+		if err = ctx.Bot().AnswerCallbackQuery(ctx, &telego.AnswerCallbackQueryParams{
+			CallbackQueryID: query.ID,
+		}); err != nil {
+			return err
+		}
+	}
+
+	msg := tu.Message(tu.ID(chatID), loc.Text("renew_disabled"))
+	_, err = ctx.Bot().SendMessage(ctx, msg)
+
+	return err
 }
 
 func (h *SubscriptionHandler) ViewAll(ctx *th.Context, update telego.Update) error {

@@ -75,6 +75,14 @@ func (h *DefaultHandler) AcceptMessage(ctx *th.Context, update telego.Update) er
 		return ctx.Next(update)
 	}
 
+	if query := update.CallbackQuery; query != nil {
+		if err = ctx.Bot().AnswerCallbackQuery(ctx, &telego.AnswerCallbackQueryParams{
+			CallbackQueryID: query.ID,
+		}); err != nil {
+			return err
+		}
+	}
+
 	msg := tu.Message(tu.ID(chatID), loc.Text("not_accepting_messages"))
 	_, err = ctx.Bot().SendMessage(ctx, msg)
 

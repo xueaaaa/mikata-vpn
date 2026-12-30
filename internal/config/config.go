@@ -39,6 +39,8 @@ const (
 	TelegramBackendAPIToken string = "TELEGRAM_BACKEND_API_TOKEN"
 	TelegramUsername        string = "TELEGRAM_USERNAME"
 	TelegramAcceptMessages  string = "TELEGRAM_ACCEPT_MESSAGES"
+	TelegramAcceptNewOrders string = "TELEGRAM_ACCEPT_NEW_ORDERS"
+	TelegramAcceptRenewals  string = "TELEGRAM_ACCEPT_RENEWALS"
 
 	TelegramAdminBotAddress     string = "TELEGRAM_ADMIN_BOT_ADDRESS"
 	TelegramAdminAPIToken       string = "TELEGRAM_ADMIN_API_TOKEN"
@@ -89,12 +91,14 @@ type remnawave struct {
 }
 
 type telegramBot struct {
-	Addr           string
-	Token          string
-	WebhookAddr    string
-	Username       string
-	NoticeTimes    []time.Duration
-	AcceptMessages bool
+	Addr            string
+	Token           string
+	WebhookAddr     string
+	Username        string
+	NoticeTimes     []time.Duration
+	AcceptMessages  bool
+	AcceptNewOrders bool
+	AcceptRenewals  bool
 }
 
 type platega struct {
@@ -116,6 +120,8 @@ var requiredEnv = []string{
 	TelegramWebhookAddress,
 	TelegramUsername,
 	TelegramAcceptMessages,
+	TelegramAcceptNewOrders,
+	TelegramAcceptRenewals,
 	SubPageDomain,
 	SubPageAPIToken,
 	PlategaMerchantID,
@@ -166,6 +172,14 @@ func Load() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	acceptNewSubs, err := getBool(TelegramAcceptNewOrders)
+	if err != nil {
+		return Config{}, err
+	}
+	acceptRenewals, err := getBool(TelegramAcceptRenewals)
+	if err != nil {
+		return Config{}, err
+	}
 
 	adminUsername := os.Getenv(AdminUsername)
 
@@ -194,12 +208,14 @@ func Load() (Config, error) {
 			APITokenUUID:  tokenID,
 		},
 		TelegramBot: telegramBot{
-			Addr:           os.Getenv(TelegramBotAddress),
-			Token:          os.Getenv(TelegramAPIToken),
-			WebhookAddr:    os.Getenv(TelegramWebhookAddress),
-			Username:       os.Getenv(TelegramUsername),
-			NoticeTimes:    noticeTimes,
-			AcceptMessages: acceptMessages,
+			Addr:            os.Getenv(TelegramBotAddress),
+			Token:           os.Getenv(TelegramAPIToken),
+			WebhookAddr:     os.Getenv(TelegramWebhookAddress),
+			Username:        os.Getenv(TelegramUsername),
+			NoticeTimes:     noticeTimes,
+			AcceptMessages:  acceptMessages,
+			AcceptNewOrders: acceptNewSubs,
+			AcceptRenewals:  acceptRenewals,
 		},
 		TelegramAdminBot: telegramBot{
 			Addr:        os.Getenv(TelegramAdminBotAddress),
