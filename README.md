@@ -103,6 +103,16 @@ Send these commands to the admin bot. Use the plan ID from the first reply and t
 
 This creates a 30-day plan for three devices with unlimited traffic. Open `/price <price_id>` and `/plan <plan_id>` and enable both. Repeat `/new_price` for each additional payment method and enable the new price.
 
+### 6. Disable message reception
+
+If you want to disable message processing by the bot, change the `TELEGRAM_ACCEPT_MESSAGES` environment variable to `false`, then restart the bot container:
+
+```sh
+docker compose restart bot
+```
+
+To enable processing again, change the specified variable to `true`.
+
 ## Documentation
 
 - **API** · [OpenAPI JSON](docs/swagger.json) · [YAML](docs/swagger.yaml) · Swagger UI at `https://panel.example.com/swagger/index.html`

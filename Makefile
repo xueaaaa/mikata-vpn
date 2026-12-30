@@ -66,7 +66,7 @@ mock-webhook:
 	fnm exec --using=default cmd.exe /d /c mockgateway.cmd listen --forward-to http://localhost:8080/api/webhooks/payments/mock
 else
 mock-webhook:
-	mockgateway listen --forward-to http://localhost:8080/api/webhooks/payments/mock
+	mockgateway listen --forward-to https://localhost/api/webhooks/payments/mock
 endif
 
 check: test vet

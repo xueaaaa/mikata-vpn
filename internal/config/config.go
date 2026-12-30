@@ -38,6 +38,7 @@ const (
 	TelegramNoticeTimes     string = "TELEGRAM_NOTICE_TIMES"
 	TelegramBackendAPIToken string = "TELEGRAM_BACKEND_API_TOKEN"
 	TelegramUsername        string = "TELEGRAM_USERNAME"
+	TelegramAcceptMessages  string = "TELEGRAM_ACCEPT_MESSAGES"
 
 	TelegramAdminBotAddress     string = "TELEGRAM_ADMIN_BOT_ADDRESS"
 	TelegramAdminAPIToken       string = "TELEGRAM_ADMIN_API_TOKEN"
@@ -88,11 +89,12 @@ type remnawave struct {
 }
 
 type telegramBot struct {
-	Addr        string
-	Token       string
-	WebhookAddr string
-	Username    string
-	NoticeTimes []time.Duration
+	Addr           string
+	Token          string
+	WebhookAddr    string
+	Username       string
+	NoticeTimes    []time.Duration
+	AcceptMessages bool
 }
 
 type platega struct {
@@ -113,6 +115,7 @@ var requiredEnv = []string{
 	TelegramAPIToken,
 	TelegramWebhookAddress,
 	TelegramUsername,
+	TelegramAcceptMessages,
 	SubPageDomain,
 	SubPageAPIToken,
 	PlategaMerchantID,
@@ -159,6 +162,10 @@ func Load() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	acceptMessages, err := getBool(TelegramAcceptMessages)
+	if err != nil {
+		return Config{}, err
+	}
 
 	adminUsername := os.Getenv(AdminUsername)
 
@@ -187,11 +194,12 @@ func Load() (Config, error) {
 			APITokenUUID:  tokenID,
 		},
 		TelegramBot: telegramBot{
-			Addr:        os.Getenv(TelegramBotAddress),
-			Token:       os.Getenv(TelegramAPIToken),
-			WebhookAddr: os.Getenv(TelegramWebhookAddress),
-			Username:    os.Getenv(TelegramUsername),
-			NoticeTimes: noticeTimes,
+			Addr:           os.Getenv(TelegramBotAddress),
+			Token:          os.Getenv(TelegramAPIToken),
+			WebhookAddr:    os.Getenv(TelegramWebhookAddress),
+			Username:       os.Getenv(TelegramUsername),
+			NoticeTimes:    noticeTimes,
+			AcceptMessages: acceptMessages,
 		},
 		TelegramAdminBot: telegramBot{
 			Addr:        os.Getenv(TelegramAdminBotAddress),
@@ -221,6 +229,14 @@ func getInt64(key string) (int64, error) {
 	value, err := strconv.ParseInt(os.Getenv(key), 10, 64)
 	if err != nil {
 		return 0, fmt.Errorf("%s: %w", key, err)
+	}
+	return value, nil
+}
+
+func getBool(key string) (bool, error) {
+	value, err := strconv.ParseBool(os.Getenv(key))
+	if err != nil {
+		return false, fmt.Errorf("%s: %w", key, err)
 	}
 	return value, nil
 }

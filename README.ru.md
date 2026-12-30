@@ -99,6 +99,16 @@ docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SEL
 
 Отправьте команды боту администратора. Во второй команде подставьте ID тарифа из ответа бота и ID провайдера из шага 4.
 
+### 6. Отключите прием сообщений
+
+Если вы хотите отключить обработку ботом сообщений, измените значение переменной окружения `TELEGRAM_ACCEPT_MESSAGES` на `false`, затем перезапустите контейнер бота:
+
+```sh
+docker compose restart bot
+```
+
+Чтобы бот вновь обрабатывал сообщения, измените значние указанной переменной на `true`.
+
 ```text
 /new_plan Standard | 30 | 3 | - | Monthly access
 /new_price <plan_id> <provider_id> 199.90 RUB

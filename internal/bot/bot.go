@@ -89,6 +89,8 @@ func (b *Bot) Run(ctx context.Context) error {
 	planHandler := plan.NewHandler(b.apiClient)
 	subscriptionHandler := subscription.NewHandler(b.apiClient)
 
+	bh.Use(defHandler.AcceptMessage)
+
 	bh.Handle(defHandler.Start, th.CommandEqual("start"))
 	bh.Handle(defHandler.ProceedSubscription, th.CallbackDataPrefix(string(util.CheckSubscription)))
 	bh.Handle(defHandler.Default, th.AnyCommand())

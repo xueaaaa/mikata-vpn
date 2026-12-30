@@ -10,6 +10,7 @@ import (
 	"github.com/xueaaaa/mikata-vpn/internal/bot/api_client"
 	"github.com/xueaaaa/mikata-vpn/internal/bot/keyboards"
 	"github.com/xueaaaa/mikata-vpn/internal/bot/locales"
+	"github.com/xueaaaa/mikata-vpn/internal/config"
 )
 
 type DefaultHandler struct {
@@ -44,6 +45,38 @@ func (h *DefaultHandler) Start(ctx *th.Context, update telego.Update) error {
 	msg := tu.Message(tu.ID(update.Message.Chat.ID), loc.Text("start"))
 	msg.ReplyMarkup = keyboards.StartKeyboard(loc, loc.Text("channel_link"))
 	_, err := ctx.Bot().SendMessage(ctx, msg)
+
+	return err
+}
+
+func (h *DefaultHandler) AcceptMessage(ctx *th.Context, update telego.Update) error {
+	var user *telego.User
+	var chatID int64
+
+	switch {
+	case update.Message != nil && update.Message.From != nil:
+		user = update.Message.From
+		chatID = update.Message.Chat.ID
+	case update.CallbackQuery != nil && update.CallbackQuery.Message != nil:
+		user = &update.CallbackQuery.From
+		chatID = update.CallbackQuery.Message.GetChat().ID
+	default:
+		return nil
+	}
+
+	loc := locales.Get(user.LanguageCode)
+
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+
+	if cfg.TelegramBot.AcceptMessages {
+		return ctx.Next(update)
+	}
+
+	msg := tu.Message(tu.ID(chatID), loc.Text("not_accepting_messages"))
+	_, err = ctx.Bot().SendMessage(ctx, msg)
 
 	return err
 }
