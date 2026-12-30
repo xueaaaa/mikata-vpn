@@ -15,6 +15,7 @@ services:
         target: /etc/caddy/Caddyfile
     volumes:
       - caddy_data:/data
+      - ./logo.svg:/srv/logo.svg:ro
 
   backend:
     build:
@@ -145,5 +146,12 @@ configs:
       }
       
       https://${SUB_PAGE_DOMAIN} {
-          reverse_proxy remnawave-subscription-page:3010
+          handle /logo.svg {
+              root * /srv
+              file_server
+          }
+
+          handle {
+              reverse_proxy remnawave-subscription-page:3010
+          }
       }
