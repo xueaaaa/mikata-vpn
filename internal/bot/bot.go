@@ -100,6 +100,27 @@ func (b *Bot) Run(ctx context.Context) error {
 		loc := locales.Get(update.Message.From.LanguageCode)
 		return th.TextEqual(loc.Text("contacts_button"))(ctx, update)
 	})
+	bh.Handle(defHandler.PrivacyPolicy, func(ctx context.Context, update telego.Update) bool {
+		if update.Message == nil || update.Message.From == nil {
+			return false
+		}
+		loc := locales.Get(update.Message.From.LanguageCode)
+		return th.TextEqual(loc.Text("privacy_policy_button"))(ctx, update)
+	})
+	bh.Handle(defHandler.UserAgreement, func(ctx context.Context, update telego.Update) bool {
+		if update.Message == nil || update.Message.From == nil {
+			return false
+		}
+		loc := locales.Get(update.Message.From.LanguageCode)
+		return th.TextEqual(loc.Text("user_agreement_button"))(ctx, update)
+	})
+	bh.Handle(defHandler.RefundPolicy, func(ctx context.Context, update telego.Update) bool {
+		if update.Message == nil || update.Message.From == nil {
+			return false
+		}
+		loc := locales.Get(update.Message.From.LanguageCode)
+		return th.TextEqual(loc.Text("refund_policy_button"))(ctx, update)
+	})
 	bh.Handle(defHandler.Default, th.AnyCommand())
 
 	bh.Use(defHandler.RequireSubscription)
