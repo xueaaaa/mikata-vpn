@@ -56,6 +56,7 @@ jobs:
           docker build -f admin-bot.Dockerfile -t mikata-admin-bot:latest .
 
       - name: Deploy to VPS
+        timeout-minutes: 15
         shell: bash
         env:
           VPS: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
@@ -64,11 +65,17 @@ jobs:
         run: |
           umask 077
           mkdir -p ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh_opts=(-o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=3)
 
+          echo "Checking SSH and Docker on VPS"
+          ssh "${ssh_opts[@]}" "$VPS" 'cd /opt/mikata-vpn && docker info >/dev/null && docker compose version'
+
+          echo "Uploading Docker images"
           docker save mikata-backend:latest mikata-remnawave-init:latest mikata-bot:latest mikata-admin-bot:latest |
-            gzip | ssh "$VPS" 'docker load'
+            gzip | ssh "${ssh_opts[@]}" "$VPS" 'docker load'
 
+          echo "Uploading configuration and starting services"
           tar czf - docker-compose.yml logo.svg migrations remnawave/docker-compose.yml remnawave/index.html |
-            ssh "$VPS" 'cd /opt/mikata-vpn && tar xzf - --overwrite && docker compose up -d --no-build'
+            ssh "${ssh_opts[@]}" "$VPS" 'cd /opt/mikata-vpn && tar xzf - --overwrite && docker compose up -d --no-build'
