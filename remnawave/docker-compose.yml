@@ -86,6 +86,8 @@ services:
     image: remnawave/subscription-page:8.0.1
     container_name: remnawave-subscription-page
     restart: always
+    volumes:
+      - ./index.html:/opt/app/frontend/index.html:ro
     environment:
       APP_PORT: 3010
       REMNAWAVE_PANEL_URL: http://remnawave:3000
