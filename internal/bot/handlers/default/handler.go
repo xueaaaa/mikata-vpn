@@ -156,7 +156,7 @@ func (h *DefaultHandler) RequireSubscription(ctx *th.Context, update telego.Upda
 
 	loc := locales.Get(user.LanguageCode)
 
-	if err := h.apiClient.CreateUser(*update.Message.From); err != nil {
+	if err := h.apiClient.CreateUser(*user); err != nil {
 		return err
 	}
 
