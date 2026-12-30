@@ -156,6 +156,10 @@ func (h *DefaultHandler) RequireSubscription(ctx *th.Context, update telego.Upda
 
 	loc := locales.Get(user.LanguageCode)
 
+	if err := h.apiClient.CreateUser(*update.Message.From); err != nil {
+		return err
+	}
+
 	subscribed, err := isSubscribed(ctx, user.ID, loc.Text("channel_link"))
 	if err != nil {
 		return err
