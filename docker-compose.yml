@@ -18,6 +18,7 @@ services:
       - ./logo.svg:/srv/logo.svg:ro
 
   backend:
+    image: mikata-backend:latest
     build:
       context: .
       dockerfile: backend.Dockerfile
@@ -39,6 +40,7 @@ services:
         condition: service_completed_successfully
 
   bot:
+    image: mikata-bot:latest
     build:
       context: .
       dockerfile: bot.Dockerfile
@@ -56,6 +58,7 @@ services:
         condition: service_started
 
   admin-bot:
+    image: mikata-admin-bot:latest
     build:
       context: .
       dockerfile: admin-bot.Dockerfile
@@ -104,6 +107,7 @@ services:
       start_period: 10s
 
   remnawave-init:
+    image: mikata-remnawave-init:latest
     build:
       context: .
       dockerfile: backend.Dockerfile

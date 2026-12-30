@@ -1,4 +1,4 @@
-name: CI
+name: CI/CD
 
 on:
   push:
@@ -8,6 +8,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   test:
@@ -37,3 +41,34 @@ jobs:
 
       - name: Build project
         run: go build ./...
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build images
+        run: |
+          docker build -f backend.Dockerfile -t mikata-backend:latest -t mikata-remnawave-init:latest .
+          docker build -f bot.Dockerfile -t mikata-bot:latest .
+          docker build -f admin-bot.Dockerfile -t mikata-admin-bot:latest .
+
+      - name: Deploy to VPS
+        shell: bash
+        env:
+          VPS: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+          docker save mikata-backend:latest mikata-remnawave-init:latest mikata-bot:latest mikata-admin-bot:latest |
+            gzip | ssh "$VPS" 'docker load'
+
+          tar czf - docker-compose.yml logo.svg migrations remnawave/docker-compose.yml remnawave/index.html |
+            ssh "$VPS" 'cd /opt/mikata-vpn && tar xzf - --overwrite && docker compose up -d --no-build'
