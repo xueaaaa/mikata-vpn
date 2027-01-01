@@ -24,6 +24,7 @@ type PlanRepository interface {
 	) (uuid.UUID, error)
 	Get(ctx context.Context, ID uuid.UUID) (Plan, error)
 	GetAll(ctx context.Context) ([]Plan, error)
+	GetTrial(ctx context.Context) (Plan, error)
 	ChangeName(ctx context.Context, ID uuid.UUID, newName string) error
 	ChangeDescription(ctx context.Context, ID uuid.UUID, newDesc *string) error
 	ChangeDevicesSupported(ctx context.Context, ID uuid.UUID, newCount int) error
@@ -88,10 +89,11 @@ func (r *planRepository) Create(
 	return id, nil
 }
 
+const selectQuery = `SELECT id, name, description, devices_supported, traffic_limit_gb, duration_days, is_active, created_at, updated_at
+			FROM plans`
+
 func (r *planRepository) Get(ctx context.Context, ID uuid.UUID) (Plan, error) {
-	sql := `SELECT id, name, description, devices_supported, traffic_limit_gb, duration_days, is_active, created_at, updated_at
-			FROM plans
-			WHERE id = $1;`
+	sql := selectQuery + ` WHERE id = $1;`
 
 	var plan Plan
 	err := r.pool.QueryRow(ctx, sql, ID).Scan(
@@ -116,9 +118,11 @@ func (r *planRepository) Get(ctx context.Context, ID uuid.UUID) (Plan, error) {
 }
 
 func (r *planRepository) GetAll(ctx context.Context) ([]Plan, error) {
-	sql := `SELECT id, name, description, devices_supported, traffic_limit_gb, duration_days, is_active, created_at, updated_at
-			FROM plans
-			ORDER BY name ASC, duration_days ASC, devices_supported ASC, traffic_limit_gb ASC, id ASC;`
+	sql := selectQuery + ` ORDER BY name ASC, 
+								duration_days ASC,
+								devices_supported ASC, 
+								traffic_limit_gb ASC, 
+								id ASC;`
 
 	rows, err := r.pool.Query(ctx, sql)
 	if err != nil {
@@ -152,6 +156,29 @@ func (r *planRepository) GetAll(ctx context.Context) ([]Plan, error) {
 	}
 
 	return plans, nil
+}
+
+func (r *planRepository) GetTrial(ctx context.Context) (Plan, error) {
+	sql := selectQuery + ` WHERE is_trial = TRUE AND is_active = TRUE
+			LIMIT 1;`
+
+	var trial Plan
+	err := r.pool.QueryRow(ctx, sql).Scan(
+		&trial.ID,
+		&trial.Name,
+		&trial.Description,
+		&trial.DevicesSupported,
+		&trial.TrafficLimitGB,
+		&trial.DurationDays,
+		&trial.IsActive,
+		&trial.CreatedAt,
+		&trial.UpdatedAt,
+	)
+	if err != nil {
+		return Plan{}, fmt.Errorf("get trial plan: %w", err)
+	}
+
+	return trial, nil
 }
 
 func (r *planRepository) ChangeName(ctx context.Context, ID uuid.UUID, newName string) error {

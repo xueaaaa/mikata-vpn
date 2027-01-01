@@ -26,6 +26,7 @@ type SubscriptionRepository interface {
 		userID uuid.UUID,
 		remnawaveID int,
 		subscriptionURL string,
+		expiresAt time.Time,
 	) (uuid.UUID, error)
 	Get(ctx context.Context, subscriptionID uuid.UUID) (Subscription, error)
 	GetAll(ctx context.Context) ([]Subscription, error)
@@ -120,10 +121,11 @@ func (r *subscriptionRepository) CreateTrial(
 	userID uuid.UUID,
 	remnawaveID int,
 	subscriptionURL string,
+	expiresAt time.Time,
 ) (uuid.UUID, error) {
 	sql := `WITH sub AS (
-                INSERT INTO subscriptions (user_id, plan_id, remnawave_id, subscription_url)
-                SELECT $1, id, $2, $3
+                INSERT INTO subscriptions (user_id, plan_id, remnawave_id, subscription_url, expires_at)
+                SELECT $1, id, $2, $3, $4
                 FROM plans
                 WHERE is_trial = TRUE AND is_active = TRUE
                 RETURNING id
@@ -134,7 +136,14 @@ func (r *subscriptionRepository) CreateTrial(
             RETURNING subscription_id;`
 
 	var subID uuid.UUID
-	err := r.pool.QueryRow(ctx, sql, userID, remnawaveID, subscriptionURL).Scan(&subID)
+	err := r.pool.QueryRow(
+		ctx,
+		sql,
+		userID,
+		remnawaveID,
+		subscriptionURL,
+		expiresAt,
+	).Scan(&subID)
 	if err != nil {
 		if errors2.Is(err, pgx.ErrNoRows) {
 			return uuid.Nil(), errors.ErrPlanNotFound
