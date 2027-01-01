@@ -65,6 +65,9 @@ func (r *orderRepository) Create(
                 AND user_id = $1
                 AND plan_id = $2
           ))
+        ON CONFLICT (user_id, plan_id, payment_provider_id, subscription_id)
+            WHERE status = 0
+        DO UPDATE SET user_id = EXCLUDED.user_id
         RETURNING id;`
 
 	var id uuid.UUID

@@ -1,0 +1,1 @@
+DROP INDEX orders_one_pending_per_option;

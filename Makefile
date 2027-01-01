@@ -2,7 +2,7 @@ ifeq ($(filter test test-race,$(MAKECMDGOALS)),)
 include .env
 endif
 
-.PHONY: up down restart logs ps db-shell migrate-up migrate-down test test-race vet check ngrok-bot ngrok-admin-bot mock-webhook
+.PHONY: up down restart logs ps db-shell migrate-up migrate-down test test-race vet check ngrok-caddy ngrok mock-webhook
 
 up:
 	docker compose up --build -d
@@ -55,11 +55,11 @@ test test-race:
 vet:
 	go vet ./...
 
-ngrok-bot:
-	ngrok http 8081 --url https://clump-oink-ambiance.ngrok-free.dev --pooling-enabled
+ngrok-caddy:
+	caddy run --config local.Caddyfile --adapter caddyfile
 
-ngrok-admin-bot:
-	ngrok http 8082 --url https://clump-oink-ambiance.ngrok-free.dev --pooling-enabled
+ngrok:
+	ngrok http 9000 --url https://clump-oink-ambiance.ngrok-free.dev
 
 ifeq ($(OS),Windows_NT)
 mock-webhook:

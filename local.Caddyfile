@@ -1,0 +1,42 @@
+{
+    admin off
+    persist_config off
+}
+
+:9000 {
+    bind 127.0.0.1
+
+    @payment {
+        method POST
+        path /api/webhooks/payments/yookassa
+    }
+    @bot {
+        method POST
+        path /webhooks/bot
+    }
+    @adminBot {
+        method POST
+        path /webhooks/admin-bot
+    }
+
+    handle @payment {
+        reverse_proxy https://127.0.0.1:443 {
+            header_up Host localhost
+            transport http {
+                tls_server_name localhost
+            }
+        }
+    }
+
+    handle @bot {
+        reverse_proxy 127.0.0.1:8081
+    }
+
+    handle @adminBot {
+        reverse_proxy 127.0.0.1:8082
+    }
+
+    handle {
+        respond 404
+    }
+}
