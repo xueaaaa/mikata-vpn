@@ -62,41 +62,24 @@ func (h *DefaultHandler) Contacts(ctx *th.Context, update telego.Update) error {
 	return err
 }
 
-func (h *DefaultHandler) PrivacyPolicy(ctx *th.Context, update telego.Update) error {
+func sendDocumentLink(ctx *th.Context, update telego.Update, document string) error {
 	loc := locales.Get(update.Message.From.LanguageCode)
-
-	msg := tu.Message(tu.ID(update.Message.Chat.ID), loc.Text("privacy_policy"))
-	msg.ParseMode = "HTML"
+	msg := tu.Message(tu.ID(update.Message.Chat.ID), loc.Text(document+"_button"))
+	msg.ReplyMarkup = keyboards.DocumentKeyboard(loc, loc.Text(document+"_link"))
 	_, err := ctx.Bot().SendMessage(ctx, msg)
-
 	return err
+}
+
+func (h *DefaultHandler) PrivacyPolicy(ctx *th.Context, update telego.Update) error {
+	return sendDocumentLink(ctx, update, "privacy_policy")
 }
 
 func (h *DefaultHandler) UserAgreement(ctx *th.Context, update telego.Update) error {
-	loc := locales.Get(update.Message.From.LanguageCode)
-
-	msg := tu.Message(tu.ID(update.Message.Chat.ID), loc.Text("user_agreement_1"))
-	msg.ParseMode = "HTML"
-	_, err := ctx.Bot().SendMessage(ctx, msg)
-	if err != nil {
-		return err
-	}
-
-	msg = tu.Message(tu.ID(update.Message.Chat.ID), loc.Text("user_agreement_2"))
-	msg.ParseMode = "HTML"
-	_, err = ctx.Bot().SendMessage(ctx, msg)
-
-	return err
+	return sendDocumentLink(ctx, update, "user_agreement")
 }
 
 func (h *DefaultHandler) RefundPolicy(ctx *th.Context, update telego.Update) error {
-	loc := locales.Get(update.Message.From.LanguageCode)
-
-	msg := tu.Message(tu.ID(update.Message.Chat.ID), loc.Text("refund_policy"))
-	msg.ParseMode = "HTML"
-	_, err := ctx.Bot().SendMessage(ctx, msg)
-
-	return err
+	return sendDocumentLink(ctx, update, "refund_policy")
 }
 
 func (h *DefaultHandler) AcceptMessage(ctx *th.Context, update telego.Update) error {

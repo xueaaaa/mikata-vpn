@@ -139,7 +139,7 @@ func main() {
 	_, err = registry.Register(
 		"yookassa",
 		"Юкасса",
-		true,
+		false,
 		yookassaGateway,
 	)
 	if err != nil {
