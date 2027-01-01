@@ -51,6 +51,9 @@ const (
 
 	PlategaMerchantID string = "PLATEGA_MERCHANT_ID"
 	PlategaSecret     string = "PLATEGA_SECRET"
+
+	YookassaShopID    string = "YOOKASSA_SHOP_ID"
+	YookassaSecretKey string = "YOOKASSA_SECRET_KEY"
 )
 
 type Config struct {
@@ -61,6 +64,7 @@ type Config struct {
 	TelegramBot      telegramBot
 	TelegramAdminBot telegramBot
 	Platega          platega
+	Yookassa         yookassa
 }
 
 type server struct {
@@ -106,6 +110,11 @@ type platega struct {
 	Secret     string
 }
 
+type yookassa struct {
+	ShopID    string
+	SecretKey string
+}
+
 var requiredEnv = []string{
 	ServerAddress,
 	PostgresUser,
@@ -124,8 +133,6 @@ var requiredEnv = []string{
 	TelegramAcceptRenewals,
 	SubPageDomain,
 	SubPageAPIToken,
-	PlategaMerchantID,
-	PlategaSecret,
 }
 
 func Load() (Config, error) {
@@ -225,6 +232,10 @@ func Load() (Config, error) {
 		Platega: platega{
 			MerchantID: os.Getenv(PlategaMerchantID),
 			Secret:     os.Getenv(PlategaSecret),
+		},
+		Yookassa: yookassa{
+			ShopID:    os.Getenv(YookassaShopID),
+			SecretKey: os.Getenv(YookassaSecretKey),
 		},
 	}, nil
 }

@@ -47,4 +47,6 @@ var (
 	ErrVerifyingWebhook     = errors.New("webhook cannot be verified")
 
 	ErrNotificationNotFound = errors.New("notification not found")
+
+	ErrYookassaAuthorization = errors.New("unable to set up authorization for Yookassa, some required fields are missing")
 )
