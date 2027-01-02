@@ -96,7 +96,14 @@ func main() {
 	pppService := plan_payment_provider2.NewService(pppRepo)
 	orderService := order2.NewService(orderRepo)
 	notificationService := notification2.NewService(notificationRepo)
-	subscriptionService := subscription2.NewService(notificationService, subscriptionRepo, orderRepo, remnawaveClient)
+	subscriptionService := subscription2.NewService(
+		notificationService,
+		subscriptionRepo,
+		orderRepo,
+		planRepo,
+		userRepo,
+		remnawaveClient,
+	)
 	userService := user2.NewService(userRepo, subscriptionService)
 	paymentService := payment2.NewService(paymentRepo, subscriptionService, registry)
 

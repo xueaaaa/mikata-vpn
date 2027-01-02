@@ -21,6 +21,14 @@ type SubscriptionRepository interface {
 		subscriptionURL string,
 		expiresAt time.Time,
 	) (uuid.UUID, error)
+	CreateTrial(
+		ctx context.Context,
+		userID uuid.UUID,
+		planID uuid.UUID,
+		remnawaveID int,
+		subscriptionURL string,
+		expiresAt time.Time,
+	) (uuid.UUID, error)
 	Get(ctx context.Context, subscriptionID uuid.UUID) (Subscription, error)
 	GetAll(ctx context.Context) ([]Subscription, error)
 	GetForUser(ctx context.Context, userID uuid.UUID) ([]Subscription, error)
@@ -74,7 +82,7 @@ func (r *subscriptionRepository) Create(
 		if errors2.Is(err, pgx.ErrNoRows) {
 			return uuid.Nil(), errors.ErrOrderNotApplicable
 		}
-		
+
 		var pgErr *pgconn.PgError
 		if errors2.As(err, &pgErr) {
 			switch {
@@ -104,6 +112,51 @@ func (r *subscriptionRepository) Create(
 
 	if err = tx.Commit(ctx); err != nil {
 		return uuid.Nil(), fmt.Errorf("create subscription: %w", err)
+	}
+
+	return subID, nil
+}
+
+func (r *subscriptionRepository) CreateTrial(
+	ctx context.Context,
+	userID uuid.UUID,
+	planID uuid.UUID,
+	remnawaveID int,
+	subscriptionURL string,
+	expiresAt time.Time,
+) (uuid.UUID, error) {
+	sql := `WITH sub AS (
+                INSERT INTO subscriptions (user_id, plan_id, remnawave_id, subscription_url, expires_at)
+                VALUES ($1, $2, $3, $4, $5)
+                RETURNING id
+            )
+            INSERT INTO trials (user_id, subscription_id)
+            SELECT $1, id
+            FROM sub
+            RETURNING subscription_id;`
+
+	var subID uuid.UUID
+	err := r.pool.QueryRow(
+		ctx,
+		sql,
+		userID,
+		planID,
+		remnawaveID,
+		subscriptionURL,
+		expiresAt,
+	).Scan(&subID)
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors2.As(err, &pgErr) {
+			if pgErr.Code == "23503" && pgErr.ConstraintName == "subscriptions_plan_id_fkey" {
+				return uuid.Nil(), errors.ErrPlanNotFound
+			}
+			if pgErr.Code == "23505" && pgErr.ConstraintName == "trials_pkey" {
+				return uuid.Nil(), errors.ErrTrialAlreadyUsed
+			}
+		}
+
+		return uuid.Nil(), fmt.Errorf("create trial: %w", err)
 	}
 
 	return subID, nil

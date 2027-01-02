@@ -131,7 +131,7 @@ func (h *SubscriptionHandler) View(ctx *th.Context, update telego.Update) error 
 	msg := tu.Message(tu.ID(query.Message.GetChat().ID), desc)
 	msg.ParseMode = "HTML"
 	if p.IsActive && sub.URL != nil {
-		msg.ReplyMarkup = keyboards.SubscriptionKeyboard(loc, sub.ID, *sub.URL)
+		msg.ReplyMarkup = keyboards.SubscriptionKeyboard(loc, sub.ID, *sub.URL, p.IsTrial)
 	}
 	_, err = ctx.Bot().SendMessage(ctx, msg)
 
@@ -220,5 +220,45 @@ func (h *SubscriptionHandler) Order(ctx *th.Context, update telego.Update) error
 	msg.ReplyMarkup = keyboards.OrderKeyboard(loc, orderID)
 	_, err = ctx.Bot().SendMessage(ctx, msg)
 
+	return err
+}
+
+func (h *SubscriptionHandler) Trial(ctx *th.Context, update telego.Update) error {
+	query := update.CallbackQuery
+	loc := locales.Get(query.From.LanguageCode)
+	if err := ctx.Bot().AnswerCallbackQuery(ctx, &telego.AnswerCallbackQueryParams{
+		CallbackQueryID: query.ID,
+	}); err != nil {
+		return err
+	}
+
+	id, err := h.apiClient.CreateTrial(query.From.ID)
+	if err != nil {
+		return err
+	}
+
+	sub, err := h.apiClient.GetSubscription(query.From.ID, id)
+	if err != nil {
+		return err
+	}
+
+	chatID := query.Message.GetChat().ID
+
+	msg := tu.Message(tu.ID(chatID), loc.Text("trial_success"))
+	msg.ReplyMarkup = keyboards.DefaultKeyboard(loc, true)
+
+	_, err = ctx.Bot().SendMessage(ctx, msg)
+	if err != nil {
+		return err
+	}
+
+	description := loc.Template("trial_activated", map[string]any{
+		"SubscriptionURL": html.EscapeString(*sub.URL),
+	})
+	msg = tu.Message(tu.ID(chatID), description)
+	msg.ParseMode = "HTML"
+	msg.ReplyMarkup = keyboards.CheckPaymentKeyboard(loc, *sub.URL)
+
+	_, err = ctx.Bot().SendMessage(ctx, msg)
 	return err
 }

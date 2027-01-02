@@ -24,8 +24,8 @@ services:
     hostname: remnawave
     <<: [*common, *logging, *env]
     environment:
-      FRONT_END_DOMAIN: "${CADDY_DOMAIN}"
-      SUB_PUBLIC_DOMAIN: "${SUB_PAGE_DOMAIN}"
+      FRONT_END_DOMAIN: "${PANEL_SUBDOMAIN}.${BASE_DOMAIN}"
+      SUB_PUBLIC_DOMAIN: "${SUB_PAGE_SUBDOMAIN}.${BASE_DOMAIN}"
     volumes:
       - valkey-socket:/var/run/valkey
     ports:

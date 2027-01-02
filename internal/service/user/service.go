@@ -12,6 +12,7 @@ type UserService interface {
 	Create(ctx context.Context, telegramID int64, username *string) (uuid.UUID, error)
 	CreateAdmin(ctx context.Context, telegramID int64, username *string) (uuid.UUID, error)
 	Get(ctx context.Context, telegramID int64) (User, error)
+	UsedTrial(ctx context.Context, ID uuid.UUID) (bool, error)
 	ChangeUsername(ctx context.Context, telegramID int64, newUsername string) error
 	Block(ctx context.Context, telegramID int64, blocked bool) error
 	Delete(ctx context.Context, telegramID int64) error
@@ -54,6 +55,10 @@ func (s *userService) Get(ctx context.Context, telegramID int64) (User, error) {
 		Blocked:     dbModel.Blocked,
 		CreatedAt:   dbModel.CreatedAt,
 	}, err
+}
+
+func (s *userService) UsedTrial(ctx context.Context, ID uuid.UUID) (bool, error) {
+	return s.userRepository.UsedTrial(ctx, ID)
 }
 
 func (s *userService) ChangeUsername(ctx context.Context, telegramID int64, newUsername string) error {

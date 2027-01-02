@@ -125,6 +125,13 @@ func (b *Bot) Run(ctx context.Context) error {
 
 	bh.Use(defHandler.RequireSubscription)
 
+	bh.Handle(planHandler.ViewTrial, func(ctx context.Context, update telego.Update) bool {
+		if update.Message == nil || update.Message.From == nil {
+			return false
+		}
+		loc := locales.Get(update.Message.From.LanguageCode)
+		return th.TextEqual(loc.Text("trial_button"))(ctx, update)
+	})
 	bh.Handle(planHandler.Buy, func(ctx context.Context, update telego.Update) bool {
 		if update.Message == nil || update.Message.From == nil {
 			return false
@@ -139,6 +146,9 @@ func (b *Bot) Run(ctx context.Context) error {
 	bh.Handle(planHandler.Pay, th.CallbackDataPrefix(string(util.CreatePayment)))
 	bh.Handle(planHandler.CheckPayment, th.CallbackDataPrefix(string(util.CheckPayment)))
 
+	trials := bh.Group(th.CallbackDataPrefix(string(util.ActivateTrial)))
+	trials.Use(planHandler.AcceptNewOrder)
+	trials.Handle(subscriptionHandler.Trial)
 	bh.Handle(subscriptionHandler.ViewAll, func(ctx context.Context, update telego.Update) bool {
 		if update.Message == nil || update.Message.From == nil {
 			return false

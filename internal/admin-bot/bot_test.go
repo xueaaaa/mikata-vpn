@@ -1,6 +1,7 @@
 package bot
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/mymmrac/telego"
@@ -33,6 +34,21 @@ func TestAllowed(t *testing.T) {
 	} {
 		if b.allowed(tc.update) != tc.allowed {
 			t.Errorf("unexpected access for %+v", tc.update)
+		}
+	}
+}
+
+func TestTrialMenu(t *testing.T) {
+	loc := locales.Get("ru")
+	if !strings.Contains(loc.Text("trials"), "/new_trial") || loc.Text("trials_button") == "" ||
+		loc.Text("trial_conflict") == "" || loc.Text("trials_empty") == "" {
+		t.Fatal("missing trial instructions")
+	}
+	items := []plan.Plan{{Name: "A", IsTrial: true, IsActive: true}, {Name: "B", IsTrial: true}, {Name: "C"}}
+	rows := keyboards.PlansKeyboard(items).InlineKeyboard
+	for i, want := range []string{"🟢 A", "⚪ B", "C"} {
+		if rows[i][0].Text != want {
+			t.Errorf("button %d: %s", i, rows[i][0].Text)
 		}
 	}
 }

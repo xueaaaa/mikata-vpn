@@ -13,7 +13,15 @@ func PlansKeyboard(plans []plan.Plan) *telego.InlineKeyboardMarkup {
 	}
 	rows := make([][]telego.InlineKeyboardButton, 0, len(plans))
 	for _, p := range plans {
-		button := Button(p.Name, util.Plan, "view", p.ID.String())
+		name := p.Name
+		if p.IsTrial {
+			if p.IsActive {
+				name = "🟢 " + name
+			} else {
+				name = "⚪ " + name
+			}
+		}
+		button := Button(name, util.Plan, "view", p.ID.String())
 		rows = append(rows, tu.InlineKeyboardRow(button))
 	}
 	return tu.InlineKeyboard(rows...)

@@ -60,7 +60,7 @@ func TestSubscriptionNotifications(t *testing.T) {
 			{UserID: uuid.UUID{3}},
 		}}
 		notifications := &notificationServiceMock{}
-		service := NewService(notifications, repo, nil, nil)
+		service := NewService(notifications, repo, nil, nil, nil, nil)
 		go service.MonitorExpiring(ctx, time.Minute)
 		go service.MonitorExpired(ctx)
 		synctest.Wait()

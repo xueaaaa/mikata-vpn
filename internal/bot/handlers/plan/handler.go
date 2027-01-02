@@ -119,6 +119,35 @@ func (h *PlanHandler) View(ctx *th.Context, update telego.Update) error {
 	return err
 }
 
+func (h *PlanHandler) ViewTrial(ctx *th.Context, update telego.Update) error {
+	loc := locales.Get(update.Message.From.LanguageCode)
+	trialPlan, err := h.apiClient.GetTrialPlan(update.Message.From.ID)
+	if err != nil {
+		return err
+	}
+
+	days := int(trialPlan.Duration / (24 * time.Hour))
+	var desc string
+	if trialPlan.Description != nil {
+		desc = *trialPlan.Description
+	} else {
+		desc = ""
+	}
+	description := loc.Template("plan_description", map[string]any{
+		"Name":           trialPlan.Name,
+		"Description":    desc,
+		"TrafficLimitGB": trialPlan.TrafficLimitGB,
+		"Duration":       loc.Plural("days", days),
+		"Devices":        trialPlan.DevicesSupported,
+	})
+	msg := tu.Message(tu.ID(update.Message.GetChat().ID), description)
+	msg.ParseMode = "HTML"
+	msg.ReplyMarkup = keyboards.TrialKeyboard(loc)
+	_, err = ctx.Bot().SendMessage(ctx, msg)
+
+	return err
+}
+
 func (h *PlanHandler) Order(ctx *th.Context, update telego.Update) error {
 	query := update.CallbackQuery
 	loc := locales.Get(query.From.LanguageCode)

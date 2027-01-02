@@ -15,8 +15,11 @@ import (
 
 type PlanHandler interface {
 	Create(w http.ResponseWriter, r *http.Request)
+	CreateTrial(w http.ResponseWriter, r *http.Request)
 	Get(w http.ResponseWriter, r *http.Request)
 	GetAll(w http.ResponseWriter, r *http.Request)
+	GetTrial(w http.ResponseWriter, r *http.Request)
+	GetAllTrials(w http.ResponseWriter, r *http.Request)
 	ChangeName(w http.ResponseWriter, r *http.Request)
 	ChangeDescription(w http.ResponseWriter, r *http.Request)
 	ChangeDevicesSupported(w http.ResponseWriter, r *http.Request)
@@ -116,6 +119,66 @@ func (h *planHandler) Create(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (h *planHandler) CreateTrial(w http.ResponseWriter, r *http.Request) {
+	defer r.Body.Close()
+
+	data, err := io.ReadAll(r.Body)
+	if err != nil {
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	var dto CreateTrialPlanRequestDTO
+	err = json.Unmarshal(data, &dto)
+	if err != nil {
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusBadRequest, errors.ErrReadingRequest.Error())
+		return
+	}
+
+	err = h.validator.StructCtx(r.Context(), dto)
+	if err != nil {
+		valErr := util.CompileValidationError(err)
+		switch {
+		case errors2.Is(valErr, errors.ErrInternalServerError):
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, valErr.Error())
+		default:
+			util.WriteError(w, http.StatusBadRequest, valErr.Error())
+		}
+
+		return
+	}
+
+	id, err := h.service.CreateTrial(
+		r.Context(),
+		dto.Name,
+		dto.Description,
+		dto.DevicesSupported,
+		dto.TrafficLimitGB,
+		dto.DurationDays,
+		dto.IsActive)
+	if err != nil {
+		switch {
+		case errors2.Is(err, errors.ErrTrialAlreadyExists):
+			util.WriteError(w, http.StatusConflict, err.Error())
+		case errors2.Is(err, errors.ErrInvalidDevicesCount) ||
+			errors2.Is(err, errors.ErrInvalidTrafficLimit) ||
+			errors2.Is(err, errors.ErrInvalidDurationDays):
+			util.WriteError(w, http.StatusBadRequest, err.Error())
+		default:
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, errors.ErrInternalServerError.Error())
+		}
+		return
+	}
+
+	util.WriteResponse(w, http.StatusCreated, CreatePlanResponseDTO{
+		ID: id,
+	})
+}
+
 // Get godoc
 // @Summary Get a plan
 // @Description This endpoint reads a JSON request body. Browser-based Swagger UI cannot send GET bodies; use an HTTP client such as curl.
@@ -196,6 +259,44 @@ func (h *planHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	util.WriteResponse(w, http.StatusOK, plans)
+}
+
+func (h *planHandler) GetTrial(w http.ResponseWriter, r *http.Request) {
+	defer r.Body.Close()
+
+	plan, err := h.service.GetTrial(r.Context())
+	if err != nil {
+		switch {
+		case errors2.Is(err, errors.ErrPlanNotFound):
+			util.WriteError(w, http.StatusNotFound, err.Error())
+		default:
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, errors.ErrInternalServerError.Error())
+		}
+		return
+	}
+
+	util.WriteResponse(w, http.StatusOK, plan)
+}
+
+// GetTrials godoc
+// @Summary List active and inactive trial plans (admin only)
+// @Tags Plans
+// @Produce json
+// @Security TelegramAuth
+// @Success 200 {array} plan.Plan
+// @Failure 401 "Unauthorized"
+// @Failure 403 "Forbidden"
+// @Failure 500 {object} errors.ErrorResponse
+// @Router /plan/trial [get]
+func (h *planHandler) GetAllTrials(w http.ResponseWriter, r *http.Request) {
+	plans, err := h.service.GetAllTrials(r.Context())
+	if err != nil {
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusInternalServerError, errors.ErrInternalServerError.Error())
+		return
+	}
 	util.WriteResponse(w, http.StatusOK, plans)
 }
 
@@ -559,6 +660,8 @@ func (h *planHandler) ChangeActive(w http.ResponseWriter, r *http.Request) {
 	err = h.service.ChangeActive(r.Context(), dto.ID, *dto.IsActive)
 	if err != nil {
 		switch {
+		case errors2.Is(err, errors.ErrTrialAlreadyExists):
+			util.WriteError(w, http.StatusConflict, err.Error())
 		case errors2.Is(err, errors.ErrPlanNotFound):
 			util.WriteError(w, http.StatusNotFound, err.Error())
 		default:

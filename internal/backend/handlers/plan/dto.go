@@ -11,6 +11,15 @@ type CreatePlanRequestDTO struct {
 	IsActive         bool    `json:"is_active"`
 }
 
+type CreateTrialPlanRequestDTO struct {
+	Name             string  `json:"name" validate:"required,min=3,max=255"`
+	Description      *string `json:"description" validate:"omitempty"`
+	DevicesSupported int     `json:"devices_supported" validate:"required,gt=0,lte=100"`
+	TrafficLimitGB   *int    `json:"traffic_limit_gb" validate:"omitempty,gt=0,lte=2147483647"`
+	DurationDays     int     `json:"duration_days" validate:"required,gt=0,lte=106751"`
+	IsActive         bool    `json:"is_active"`
+}
+
 type CreatePlanResponseDTO struct {
 	ID uuid.UUID `json:"id"`
 }

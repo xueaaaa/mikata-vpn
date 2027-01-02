@@ -58,6 +58,7 @@ func (r *orderRepository) Create(
           AND ppp.payment_provider_id = $3
           AND ppp.is_active
           AND p.is_active
+          AND NOT p.is_trial
           AND pp.is_active
           AND ($4::uuid IS NULL OR EXISTS (
               SELECT 1 FROM subscriptions

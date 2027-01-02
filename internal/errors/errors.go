@@ -43,6 +43,9 @@ var (
 	ErrSubscriptionNotFound      = errors.New("subscription not found")
 	ErrSubscriptionAlreadyExists = errors.New("subscription already exists")
 
+	ErrTrialAlreadyExists = errors.New("only one active trial allowed")
+	ErrTrialAlreadyUsed   = errors.New("trial already used")
+
 	ErrPaymentGatewayCreate = errors.New("error creating payment in payment gateway")
 	ErrVerifyingWebhook     = errors.New("webhook cannot be verified")
 

@@ -9,7 +9,9 @@ import (
 	"github.com/xueaaaa/mikata-vpn/internal/errors"
 	"github.com/xueaaaa/mikata-vpn/internal/remnawave"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/order"
+	"github.com/xueaaaa/mikata-vpn/internal/repository/plan"
 	"github.com/xueaaaa/mikata-vpn/internal/repository/subscription"
+	"github.com/xueaaaa/mikata-vpn/internal/repository/user"
 	"github.com/xueaaaa/mikata-vpn/internal/service/notification"
 	order2 "github.com/xueaaaa/mikata-vpn/internal/service/order"
 )
@@ -25,6 +27,7 @@ type SubscriptionService interface {
 		subscriptionID uuid.UUID,
 		paymentProviderID uuid.UUID,
 	) (uuid.UUID, error)
+	CreateTrial(ctx context.Context, telegramID int64) (uuid.UUID, error)
 	Fulfill(ctx context.Context, orderID uuid.UUID) error
 	BlockForUser(ctx context.Context, userID uuid.UUID, blocked bool) error
 	MonitorExpiring(ctx context.Context, noticeTime time.Duration)
@@ -36,6 +39,8 @@ type subscriptionService struct {
 	notificationService    notification.NotificationService
 	subscriptionRepository subscription.SubscriptionRepository
 	orderRepository        order.OrderRepository
+	planRepository         plan.PlanRepository
+	userRepository         user.UserRepository
 	remnawaveClient        *remnawave.Client
 }
 
@@ -43,12 +48,16 @@ func NewService(
 	notificationService notification.NotificationService,
 	subscriptionRepository subscription.SubscriptionRepository,
 	orderRepository order.OrderRepository,
+	planRepository plan.PlanRepository,
+	userRepository user.UserRepository,
 	remnawaveClient *remnawave.Client,
 ) SubscriptionService {
 	return &subscriptionService{
 		notificationService:    notificationService,
 		subscriptionRepository: subscriptionRepository,
 		orderRepository:        orderRepository,
+		planRepository:         planRepository,
+		userRepository:         userRepository,
 		remnawaveClient:        remnawaveClient,
 	}
 }
@@ -126,6 +135,55 @@ func (s *subscriptionService) CreateRenewalOrder(
 		&subscriptionID,
 	)
 }
+
+func (s *subscriptionService) CreateTrial(ctx context.Context, telegramID int64) (uuid.UUID, error) {
+	trialPlan, err := s.planRepository.GetTrial(ctx)
+	if err != nil {
+		return uuid.Nil(), err
+	}
+
+	u, err := s.userRepository.Get(ctx, telegramID)
+	if err != nil {
+		return uuid.Nil(), err
+	}
+
+	used, err := s.userRepository.UsedTrial(ctx, u.ID)
+	if err != nil {
+		return uuid.Nil(), err
+	}
+
+	if used {
+		return uuid.Nil(), errors.ErrTrialAlreadyUsed
+	}
+
+	trafficLimitGB := 0
+	if trialPlan.TrafficLimitGB != nil {
+		trafficLimitGB = *trialPlan.TrafficLimitGB
+	}
+
+	expiresAt := time.Now().AddDate(0, 0, trialPlan.DurationDays)
+
+	remnawaveID, subscriptionURL, err := s.remnawaveClient.CreateUser(
+		uuid.New(),
+		trafficLimitGB,
+		expiresAt,
+		telegramID,
+		trialPlan.DevicesSupported,
+	)
+	if err != nil {
+		return uuid.Nil(), err
+	}
+
+	return s.subscriptionRepository.CreateTrial(
+		ctx,
+		u.ID,
+		trialPlan.ID,
+		remnawaveID,
+		subscriptionURL,
+		expiresAt,
+	)
+}
+
 func (s *subscriptionService) Fulfill(
 	ctx context.Context,
 	orderID uuid.UUID,

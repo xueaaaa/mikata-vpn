@@ -13,6 +13,7 @@ type Plan struct {
 	TrafficLimitGB   *int
 	DurationDays     int
 	IsActive         bool
+	IsTrial          bool
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 }

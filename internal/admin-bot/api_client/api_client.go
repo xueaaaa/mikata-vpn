@@ -68,6 +68,12 @@ func (c *APIClient) GetPlans(telegramID int64) ([]plan.Plan, error) {
 	return got, err
 }
 
+func (c *APIClient) GetAllTrials(telegramID int64) ([]plan.Plan, error) {
+	var got []plan.Plan
+	err := c.request(telegramID, http.MethodGet, "/api/plan/trial/all", nil, &got)
+	return got, err
+}
+
 func (c *APIClient) GetPlan(telegramID int64, id uuid.UUID) (plan.Plan, error) {
 	body := struct {
 		ID uuid.UUID `json:"id"`
@@ -86,6 +92,14 @@ func (c *APIClient) CreatePlan(
 	days int,
 	active bool,
 ) (uuid.UUID, error) {
+	return c.createPlan("/api/plan/", telegramID, name, description, devices, traffic, days, active)
+}
+
+func (c *APIClient) CreateTrial(telegramID int64, name string, description *string, devices int, traffic *int, days int) (uuid.UUID, error) {
+	return c.createPlan("/api/plan/trial", telegramID, name, description, devices, traffic, days, false)
+}
+
+func (c *APIClient) createPlan(path string, telegramID int64, name string, description *string, devices int, traffic *int, days int, active bool) (uuid.UUID, error) {
 	body := struct {
 		Name        string  `json:"name"`
 		Description *string `json:"description"`
@@ -97,7 +111,7 @@ func (c *APIClient) CreatePlan(
 	var got struct {
 		ID uuid.UUID `json:"id"`
 	}
-	err := c.request(telegramID, http.MethodPost, "/api/plan/", body, &got)
+	err := c.request(telegramID, http.MethodPost, path, body, &got)
 	return got.ID, err
 }
 

@@ -82,6 +82,7 @@ func (b *Bot) Run(ctx context.Context) error {
 	bh.Handle(defHandler.Start, th.CommandEqual("start"))
 	bh.Handle(defHandler.Start, th.CommandEqual("help"))
 	bh.Handle(planHandler.ViewAll, button("plans_button"))
+	bh.Handle(planHandler.Trials, button("trials_button"))
 	bh.Handle(defHandler.Help("users"), button("users_button"))
 	bh.Handle(defHandler.Help("providers"), button("providers_button"))
 	bh.Handle(defHandler.Help("prices"), button("prices_button"))
@@ -90,6 +91,8 @@ func (b *Bot) Run(ctx context.Context) error {
 	bh.Handle(planHandler.ViewAll, th.CommandEqual("plans"))
 	bh.Handle(planHandler.View, th.CommandEqual("plan"))
 	bh.Handle(planHandler.Create, th.CommandEqual("new_plan"))
+	bh.Handle(planHandler.Trials, th.CommandEqual("trials"))
+	bh.Handle(planHandler.CreateTrial, th.CommandEqual("new_trial"))
 	bh.Handle(planHandler.Edit, th.CommandEqual("edit_plan"))
 	bh.Handle(planHandler.View, th.CallbackDataPrefix(string(util.Plan)))
 

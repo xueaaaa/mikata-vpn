@@ -2,6 +2,10 @@ package subscription
 
 import "uuid"
 
+type TrialResponseDTO struct {
+	ID uuid.UUID `json:"id"`
+}
+
 type GetSubscriptionRequestDTO struct {
 	ID uuid.UUID `json:"id" validate:"required"`
 }
