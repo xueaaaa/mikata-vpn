@@ -52,13 +52,15 @@ cp -n remnawave/.env.example remnawave/.env
 
 ### 1. Fill in the two environment files
 
-- [`.env`](.env.example) — Set the database and panel credentials, both domains, bot tokens and payment credentials. Use your numeric Telegram ID for `ADMIN_TELEGRAM_ID` and the customer bot’s username without `@` for `TELEGRAM_USERNAME`. Leave `SUB_PAGE_API_TOKEN` empty for now.
+- [`.env`](.env.example) — Set the database and panel credentials, the base domain and subdomains, bot tokens and payment credentials. Use your numeric Telegram ID for `ADMIN_TELEGRAM_ID` and the customer bot’s username without `@` for `TELEGRAM_USERNAME`. Leave `SUB_PAGE_API_TOKEN` empty for now.
 - [`remnawave/.env`](remnawave/.env.example) — Generate a new `APP_SECRET`. Set a separate database password and use it in both `POSTGRES_PASSWORD` and `DATABASE_URL`.
 
-Replace `panel.example.com` in all three lines with your panel domain. Both bots register their webhooks automatically.
+Set `BASE_DOMAIN` to the domain without a protocol. The example below serves the panel at `panel.example.com` and the subscription page at `sub.example.com`. Leave `PANEL_SUBDOMAIN` empty to serve the panel at the base domain. Use the full panel domain in both webhook URLs. Both bots register their webhooks automatically.
 
 ```dotenv
-CADDY_DOMAIN=panel.example.com
+BASE_DOMAIN=example.com
+PANEL_SUBDOMAIN=panel
+SUB_PAGE_SUBDOMAIN=sub
 TELEGRAM_WEBHOOK_ADDRESS=https://panel.example.com/api/webhooks/bot
 TELEGRAM_ADMIN_WEBHOOK_ADDRESS=https://panel.example.com/api/webhooks/admin-bot
 ```

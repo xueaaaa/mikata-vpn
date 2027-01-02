@@ -145,7 +145,7 @@ configs:
           skip_install_trust
       }
 
-      https://${CADDY_DOMAIN} {
+      https://${PANEL_SUBDOMAIN}.${BASE_DOMAIN} {
           reverse_proxy /swagger/* backend:8080
           reverse_proxy /api/webhooks/bot bot:8080
           reverse_proxy /api/webhooks/admin-bot admin-bot:8080
@@ -153,7 +153,7 @@ configs:
           reverse_proxy remnawave:3000
       }
       
-      https://${SUB_PAGE_DOMAIN} {
+      https://${SUB_PAGE_SUBDOMAIN}.${BASE_DOMAIN} {
           handle /logo.svg {
               root * /srv
               file_server

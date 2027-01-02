@@ -55,13 +55,15 @@ cp -n remnawave/.env.example remnawave/.env
 
 ### 1. Заполните два файла окружения
 
-- [`.env`](.env.example) — задайте пароли для базы и панели, укажите оба домена, токены ботов и данные платёжной системы. В `ADMIN_TELEGRAM_ID` впишите свой числовой ID в Telegram, в `TELEGRAM_USERNAME` — имя пользовательского бота без `@`. Поле `SUB_PAGE_API_TOKEN` пока оставьте пустым.
+- [`.env`](.env.example) — задайте пароли для базы и панели, укажите основной домен и поддомены, токены ботов и данные платёжной системы. В `ADMIN_TELEGRAM_ID` впишите свой числовой ID в Telegram, в `TELEGRAM_USERNAME` — имя пользовательского бота без `@`. Поле `SUB_PAGE_API_TOKEN` пока оставьте пустым.
 - [`remnawave/.env`](remnawave/.env.example) — сгенерируйте новый `APP_SECRET`. Задайте отдельный пароль для базы Remnawave и укажите его в `POSTGRES_PASSWORD` и `DATABASE_URL`.
 
-Замените `panel.example.com` на домен панели во всех трёх строках. Боты сами зарегистрируют вебхуки при запуске.
+В `BASE_DOMAIN` укажите домен без протокола. В примере ниже панель доступна на `panel.example.com`, а страница подписки — на `sub.example.com`. Чтобы открыть панель на основном домене, оставьте `PANEL_SUBDOMAIN` пустым. В обоих адресах вебхуков укажите полный домен панели. Боты сами зарегистрируют вебхуки при запуске.
 
 ```dotenv
-CADDY_DOMAIN=panel.example.com
+BASE_DOMAIN=example.com
+PANEL_SUBDOMAIN=panel
+SUB_PAGE_SUBDOMAIN=sub
 TELEGRAM_WEBHOOK_ADDRESS=https://panel.example.com/api/webhooks/bot
 TELEGRAM_ADMIN_WEBHOOK_ADDRESS=https://panel.example.com/api/webhooks/admin-bot
 ```

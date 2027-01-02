@@ -46,7 +46,6 @@ const (
 	TelegramAdminAPIToken       string = "TELEGRAM_ADMIN_API_TOKEN"
 	TelegramAdminWebhookAddress string = "TELEGRAM_ADMIN_WEBHOOK_ADDRESS"
 
-	SubPageDomain   string = "SUB_PAGE_DOMAIN"
 	SubPageAPIToken string = "SUB_PAGE_API_TOKEN"
 
 	PlategaMerchantID string = "PLATEGA_MERCHANT_ID"
@@ -131,7 +130,6 @@ var requiredEnv = []string{
 	TelegramAcceptMessages,
 	TelegramAcceptNewOrders,
 	TelegramAcceptRenewals,
-	SubPageDomain,
 	SubPageAPIToken,
 }
 
