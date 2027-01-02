@@ -24,6 +24,7 @@ type SubscriptionRepository interface {
 	CreateTrial(
 		ctx context.Context,
 		userID uuid.UUID,
+		planID uuid.UUID,
 		remnawaveID int,
 		subscriptionURL string,
 		expiresAt time.Time,
@@ -119,15 +120,14 @@ func (r *subscriptionRepository) Create(
 func (r *subscriptionRepository) CreateTrial(
 	ctx context.Context,
 	userID uuid.UUID,
+	planID uuid.UUID,
 	remnawaveID int,
 	subscriptionURL string,
 	expiresAt time.Time,
 ) (uuid.UUID, error) {
 	sql := `WITH sub AS (
                 INSERT INTO subscriptions (user_id, plan_id, remnawave_id, subscription_url, expires_at)
-                SELECT $1, id, $2, $3, $4
-                FROM plans
-                WHERE is_trial = TRUE AND is_active = TRUE
+                VALUES ($1, $2, $3, $4, $5)
                 RETURNING id
             )
             INSERT INTO trials (user_id, subscription_id)
@@ -140,17 +140,17 @@ func (r *subscriptionRepository) CreateTrial(
 		ctx,
 		sql,
 		userID,
+		planID,
 		remnawaveID,
 		subscriptionURL,
 		expiresAt,
 	).Scan(&subID)
 	if err != nil {
-		if errors2.Is(err, pgx.ErrNoRows) {
-			return uuid.Nil(), errors.ErrPlanNotFound
-		}
-
 		var pgErr *pgconn.PgError
 		if errors2.As(err, &pgErr) {
+			if pgErr.Code == "23503" && pgErr.ConstraintName == "subscriptions_plan_id_fkey" {
+				return uuid.Nil(), errors.ErrPlanNotFound
+			}
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "trials_pkey" {
 				return uuid.Nil(), errors.ErrTrialAlreadyUsed
 			}

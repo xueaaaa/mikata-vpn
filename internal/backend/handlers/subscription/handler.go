@@ -15,6 +15,7 @@ import (
 )
 
 type SubscriptionHandler interface {
+	Trial(w http.ResponseWriter, r *http.Request)
 	Get(w http.ResponseWriter, r *http.Request)
 	GetForUser(w http.ResponseWriter, r *http.Request)
 	GetByOrder(w http.ResponseWriter, r *http.Request)
@@ -37,6 +38,33 @@ func NewHandler(
 		validator: validator,
 		logger:    logger,
 	}
+}
+
+func (h *subscriptionHandler) Trial(w http.ResponseWriter, r *http.Request) {
+	defer r.Body.Close()
+
+	user, ok := middleware.GetUser(r.Context())
+	if !ok {
+		util.WriteError(w, http.StatusUnauthorized, http.StatusText(http.StatusUnauthorized))
+		return
+	}
+
+	id, err := h.service.CreateTrial(r.Context(), user.TelegramID)
+	if err != nil {
+		switch {
+		case errors2.Is(err, errors.ErrTrialAlreadyUsed):
+			util.WriteError(w, http.StatusConflict, err.Error())
+		case errors2.Is(err, errors.ErrPlanNotFound):
+			util.WriteError(w, http.StatusNotFound, err.Error())
+		default:
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError,
+				errors.ErrInternalServerError.Error())
+		}
+		return
+	}
+
+	util.WriteResponse(w, http.StatusCreated, id)
 }
 
 // Get godoc

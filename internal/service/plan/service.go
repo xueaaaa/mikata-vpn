@@ -18,6 +18,15 @@ type PlanService interface {
 		durationDays int,
 		isActive bool,
 	) (uuid.UUID, error)
+	CreateTrial(
+		ctx context.Context,
+		name string,
+		description *string,
+		devicesSupported int,
+		trafficLimitGB *int,
+		durationDays int,
+		isActive bool,
+	) (uuid.UUID, error)
 	Get(ctx context.Context, ID uuid.UUID) (Plan, error)
 	GetAll(ctx context.Context) ([]Plan, error)
 	ChangeName(ctx context.Context, ID uuid.UUID, newName string) error
@@ -49,6 +58,18 @@ func (s *planService) Create(
 	isActive bool,
 ) (uuid.UUID, error) {
 	return s.repository.Create(ctx, name, description, devicesSupported, trafficLimitGB, durationDays, isActive)
+}
+
+func (s *planService) CreateTrial(
+	ctx context.Context,
+	name string,
+	description *string,
+	devicesSupported int,
+	trafficLimitGB *int,
+	durationDays int,
+	isActive bool,
+) (uuid.UUID, error) {
+	return s.repository.CreateTrial(ctx, name, description, devicesSupported, trafficLimitGB, durationDays, isActive)
 }
 
 func (s *planService) Get(ctx context.Context, ID uuid.UUID) (Plan, error) {

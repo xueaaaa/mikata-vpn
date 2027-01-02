@@ -177,6 +177,7 @@ func (s *subscriptionService) CreateTrial(ctx context.Context, telegramID int64)
 	return s.subscriptionRepository.CreateTrial(
 		ctx,
 		u.ID,
+		trialPlan.ID,
 		remnawaveID,
 		subscriptionURL,
 		expiresAt,

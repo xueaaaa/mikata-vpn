@@ -22,6 +22,15 @@ type PlanRepository interface {
 		durationDays int,
 		isActive bool,
 	) (uuid.UUID, error)
+	CreateTrial(
+		ctx context.Context,
+		name string,
+		description *string,
+		devicesSupported int,
+		trafficLimitGB *int,
+		durationDays int,
+		isActive bool,
+	) (uuid.UUID, error)
 	Get(ctx context.Context, ID uuid.UUID) (Plan, error)
 	GetAll(ctx context.Context) ([]Plan, error)
 	GetTrial(ctx context.Context) (Plan, error)
@@ -89,6 +98,54 @@ func (r *planRepository) Create(
 	return id, nil
 }
 
+func (r *planRepository) CreateTrial(
+	ctx context.Context,
+	name string,
+	description *string,
+	devicesSupported int,
+	trafficLimitGB *int,
+	durationDays int,
+	isActive bool,
+) (uuid.UUID, error) {
+	sql := `INSERT INTO plans (name, description, devices_supported, traffic_limit_gb, duration_days, is_active, is_trial)
+			VALUES ($1, $2, $3, $4, $5, $6, true)
+			RETURNING id;`
+
+	var id uuid.UUID
+	err := r.pool.QueryRow(ctx, sql,
+		name,
+		description,
+		devicesSupported,
+		trafficLimitGB,
+		durationDays,
+		isActive,
+	).Scan(&id)
+	if err != nil {
+		var pgErr *pgconn.PgError
+
+		if errors2.As(err, &pgErr) {
+			switch {
+			case pgErr.Code == "23505" &&
+				pgErr.ConstraintName == "plans_one_active_trial":
+				return uuid.Nil(), errors.ErrTrialAlreadyExists
+			case pgErr.Code == "23514" &&
+				pgErr.ConstraintName == "plans_devices_check":
+				return uuid.Nil(), errors.ErrInvalidDevicesCount
+			case pgErr.Code == "23514" &&
+				pgErr.ConstraintName == "plans_traffic_check":
+				return uuid.Nil(), errors.ErrInvalidTrafficLimit
+			case pgErr.Code == "23514" &&
+				pgErr.ConstraintName == "plans_duration_check":
+				return uuid.Nil(), errors.ErrInvalidDurationDays
+			}
+		}
+
+		return uuid.Nil(), fmt.Errorf("create trial plan: %w", err)
+	}
+
+	return id, nil
+}
+
 const selectQuery = `SELECT id, name, description, devices_supported, traffic_limit_gb, duration_days, is_active, created_at, updated_at
 			FROM plans`
 
@@ -118,11 +175,13 @@ func (r *planRepository) Get(ctx context.Context, ID uuid.UUID) (Plan, error) {
 }
 
 func (r *planRepository) GetAll(ctx context.Context) ([]Plan, error) {
-	sql := selectQuery + ` ORDER BY name ASC, 
-								duration_days ASC,
-								devices_supported ASC, 
-								traffic_limit_gb ASC, 
-								id ASC;`
+	sql := selectQuery + ` 
+			WHERE is_trial IS false
+			ORDER BY name ASC, 
+					duration_days ASC,
+					devices_supported ASC, 
+					traffic_limit_gb ASC, 
+					id ASC;`
 
 	rows, err := r.pool.Query(ctx, sql)
 	if err != nil {
@@ -175,6 +234,10 @@ func (r *planRepository) GetTrial(ctx context.Context) (Plan, error) {
 		&trial.UpdatedAt,
 	)
 	if err != nil {
+		if errors2.Is(err, pgx.ErrNoRows) {
+			return Plan{}, errors.ErrPlanNotFound
+		}
+
 		return Plan{}, fmt.Errorf("get trial plan: %w", err)
 	}
 
@@ -289,6 +352,14 @@ func (r *planRepository) ChangeActive(ctx context.Context, ID uuid.UUID, isActiv
 
 	tag, err := r.pool.Exec(ctx, sql, isActive, ID)
 	if err != nil {
+		var pgErr *pgconn.PgError
+
+		if errors2.As(err, &pgErr) &&
+			pgErr.Code == "23505" &&
+			pgErr.ConstraintName == "plans_one_active_trial" {
+			return errors.ErrTrialAlreadyExists
+		}
+
 		return fmt.Errorf("change plan active status: %w", err)
 	}
 	if tag.RowsAffected() == 0 {

@@ -108,11 +108,15 @@ func testBackend(t *testing.T, gatewayURL, remnawaveURL string) (*APIClient, uui
 		}
 	}
 	orders := order.NewRepository(pool)
+	planRepo := plan.NewRepository(pool)
+	userRepo := user.NewRepository(pool)
 	notifications := notificationService.NewService(notification.NewRepository(pool))
-	subs := subscriptionService.NewService(notifications, subscription.NewRepository(pool), orders, remnawaveClient)
-	users := userService.NewService(user.NewRepository(pool), subs)
+	subs := subscriptionService.NewService(
+		notifications, subscription.NewRepository(pool), orders, planRepo, userRepo, remnawaveClient,
+	)
+	users := userService.NewService(userRepo, subs)
 	providers := payment_providerService.NewService(payment_provider.NewRepository(pool))
-	plans := planService.NewService(plan.NewRepository(pool))
+	plans := planService.NewService(planRepo)
 	options := plan_payment_providerService.NewService(plan_payment_provider.NewRepository(pool))
 	registry := payment_gateway.NewRegistry(providers)
 	payments := paymentService.NewService(payment.NewRepository(pool), subs, registry)

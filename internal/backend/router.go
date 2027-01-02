@@ -70,6 +70,7 @@ func NewRouter(
 				r.Use(middleware.Authorize(user2.Admin))
 
 				r.Post("/", plan.Create)
+				r.Post("/trial", plan.CreateTrial)
 				r.Patch("/name", plan.ChangeName)
 				r.Patch("/description", plan.ChangeDescription)
 				r.Patch("/devices", plan.ChangeDevicesSupported)
@@ -108,6 +109,7 @@ func NewRouter(
 		r.Route("/subscription", func(r chi.Router) {
 			r.Use(middleware.Authenticate(userService))
 
+			r.Post("/trial", subscription.Trial)
 			r.Get("/", subscription.Get)
 			r.Get("/all", subscription.GetForUser)
 			r.Get("/order", subscription.GetByOrder)
