@@ -7,6 +7,7 @@ import (
 	"github.com/mymmrac/telego"
 	th "github.com/mymmrac/telego/telegohandler"
 	tu "github.com/mymmrac/telego/telegoutil"
+	assets "github.com/xueaaaa/mikata-vpn"
 	"github.com/xueaaaa/mikata-vpn/internal/bot/api_client"
 	"github.com/xueaaaa/mikata-vpn/internal/bot/keyboards"
 	"github.com/xueaaaa/mikata-vpn/internal/bot/locales"
@@ -188,9 +189,13 @@ func (h *DefaultHandler) ProceedSubscription(ctx *th.Context, update telego.Upda
 			return err
 		}
 
-		msg := tu.Message(tu.ID(query.Message.GetChat().ID), loc.Text("welcome"))
-		msg.ReplyMarkup = keyboards.DefaultKeyboard(loc, usedTrial)
-		_, err = ctx.Bot().SendMessage(ctx, msg)
+		_, err = ctx.Bot().SendPhoto(ctx, &telego.SendPhotoParams{
+			ChatID:      tu.ID(query.Message.GetChat().ID),
+			Photo:       tu.FileFromBytes(assets.Banner, "banner.png"),
+			Caption:     loc.Text("welcome"),
+			ParseMode:   "HTML",
+			ReplyMarkup: keyboards.DefaultKeyboard(loc, usedTrial),
+		})
 
 		return err
 	}
