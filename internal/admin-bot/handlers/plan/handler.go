@@ -181,7 +181,7 @@ func trafficLimit(value string) (*int, error) {
 
 func (h *PlanHandler) Trials(ctx *th.Context, update telego.Update) error {
 	admin, loc := util.Details(update)
-	trials, err := h.apiClient.GetTrials(admin)
+	trials, err := h.apiClient.GetAllTrials(admin)
 	if err != nil {
 		return err
 	}

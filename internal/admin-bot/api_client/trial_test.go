@@ -39,7 +39,7 @@ type trialPlans struct {
 	items []repo.Plan
 }
 
-func (p *trialPlans) GetTrials(context.Context) ([]repo.Plan, error) {
+func (p *trialPlans) GetAllTrials(context.Context) ([]repo.Plan, error) {
 	return p.items, nil
 }
 
@@ -69,7 +69,7 @@ func TestTrialPlans(t *testing.T) {
 	defer server.Close()
 	client := NewAPIClient(5 * time.Second)
 	client.baseURL = server.URL
-	if _, err := client.GetTrials(43); !errors.Is(err, ResponseError{StatusCode: http.StatusForbidden}) {
+	if _, err := client.GetAllTrials(43); !errors.Is(err, ResponseError{StatusCode: http.StatusForbidden}) {
 		t.Fatalf("non-admin access: %v", err)
 	}
 	traffic := 5
@@ -77,7 +77,7 @@ func TestTrialPlans(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	items, err := client.GetTrials(42)
+	items, err := client.GetAllTrials(42)
 	if err != nil || len(items) != 2 || !items[0].IsActive || !items[0].IsTrial {
 		t.Fatalf("trial list: %+v, %v", items, err)
 	}

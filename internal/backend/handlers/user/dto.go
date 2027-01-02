@@ -15,6 +15,11 @@ type GetUserRequestDTO struct {
 	TelegramID int64 `json:"telegram_id" validate:"required,gt=0"`
 }
 
+type UsedTrialResponseDTO struct {
+	TelegramID int64 `json:"telegram_id"`
+	Used       bool  `json:"used"`
+}
+
 type ChangeUsernameRequestDTO struct {
 	TelegramID  int64  `json:"telegram_id" validate:"required,gt=0"`
 	NewUsername string `json:"new_username" validate:"required,max=32"`

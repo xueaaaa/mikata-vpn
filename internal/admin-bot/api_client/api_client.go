@@ -68,9 +68,9 @@ func (c *APIClient) GetPlans(telegramID int64) ([]plan.Plan, error) {
 	return got, err
 }
 
-func (c *APIClient) GetTrials(telegramID int64) ([]plan.Plan, error) {
+func (c *APIClient) GetAllTrials(telegramID int64) ([]plan.Plan, error) {
 	var got []plan.Plan
-	err := c.request(telegramID, http.MethodGet, "/api/plan/trial", nil, &got)
+	err := c.request(telegramID, http.MethodGet, "/api/plan/trial/all", nil, &got)
 	return got, err
 }
 

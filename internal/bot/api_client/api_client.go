@@ -61,6 +61,39 @@ func (c *APIClient) CreateUser(user telego.User) error {
 	return nil
 }
 
+func (c *APIClient) UserUsedTrial(telegramID int64) (bool, error) {
+	req, err := http.NewRequest(http.MethodGet, c.baseURL+"/api/user/used-trial", nil)
+	if err != nil {
+		return true, err
+	}
+	c.interceptUserTelegramID(req, telegramID)
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return true, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return true, c.handleError(resp)
+	}
+
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return true, err
+	}
+
+	var got struct {
+		Used bool `json:"used"`
+	}
+	err = json.Unmarshal(data, &got)
+	if err != nil {
+		return true, err
+	}
+
+	return got.Used, nil
+}
+
 func (c *APIClient) GetPlan(telegramID int64, planID uuid.UUID) (plan.Plan, error) {
 	body := struct {
 		ID uuid.UUID `json:"id"`
@@ -128,6 +161,37 @@ func (c *APIClient) GetPlans(telegramID int64) ([]plan.Plan, error) {
 	}
 
 	return plans, nil
+}
+
+func (c *APIClient) GetTrialPlan(telegramID int64) (plan.Plan, error) {
+	req, err := http.NewRequest(http.MethodGet, c.baseURL+"/api/plan/trial", nil)
+	if err != nil {
+		return plan.Plan{}, err
+	}
+	c.interceptUserTelegramID(req, telegramID)
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return plan.Plan{}, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return plan.Plan{}, c.handleError(resp)
+	}
+
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return plan.Plan{}, err
+	}
+
+	var p plan.Plan
+	err = json.Unmarshal(data, &p)
+	if err != nil {
+		return plan.Plan{}, err
+	}
+
+	return p, nil
 }
 
 func (c *APIClient) GetPaymentProvider(telegramID int64, paymentProviderID uuid.UUID) (payment_provider.PaymentProvider, error) {

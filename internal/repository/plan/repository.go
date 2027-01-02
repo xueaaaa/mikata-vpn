@@ -33,8 +33,8 @@ type PlanRepository interface {
 	) (uuid.UUID, error)
 	Get(ctx context.Context, ID uuid.UUID) (Plan, error)
 	GetAll(ctx context.Context) ([]Plan, error)
-	GetTrials(ctx context.Context) ([]Plan, error)
 	GetTrial(ctx context.Context) (Plan, error)
+	GetAllTrials(ctx context.Context) ([]Plan, error)
 	ChangeName(ctx context.Context, ID uuid.UUID, newName string) error
 	ChangeDescription(ctx context.Context, ID uuid.UUID, newDesc *string) error
 	ChangeDevicesSupported(ctx context.Context, ID uuid.UUID, newCount int) error
@@ -220,7 +220,35 @@ func (r *planRepository) GetAll(ctx context.Context) ([]Plan, error) {
 	return plans, nil
 }
 
-func (r *planRepository) GetTrials(ctx context.Context) ([]Plan, error) {
+func (r *planRepository) GetTrial(ctx context.Context) (Plan, error) {
+	sql := selectQuery + ` WHERE is_trial = TRUE AND is_active = TRUE
+			LIMIT 1;`
+
+	var trial Plan
+	err := r.pool.QueryRow(ctx, sql).Scan(
+		&trial.ID,
+		&trial.Name,
+		&trial.Description,
+		&trial.DevicesSupported,
+		&trial.TrafficLimitGB,
+		&trial.DurationDays,
+		&trial.IsActive,
+		&trial.IsTrial,
+		&trial.CreatedAt,
+		&trial.UpdatedAt,
+	)
+	if err != nil {
+		if errors2.Is(err, pgx.ErrNoRows) {
+			return Plan{}, errors.ErrPlanNotFound
+		}
+
+		return Plan{}, fmt.Errorf("get trial plan: %w", err)
+	}
+
+	return trial, nil
+}
+
+func (r *planRepository) GetAllTrials(ctx context.Context) ([]Plan, error) {
 	sql := selectQuery + ` WHERE is_trial = TRUE
 			ORDER BY is_active DESC, created_at DESC, id DESC;`
 
@@ -257,34 +285,6 @@ func (r *planRepository) GetTrials(ctx context.Context) ([]Plan, error) {
 	}
 
 	return plans, nil
-}
-
-func (r *planRepository) GetTrial(ctx context.Context) (Plan, error) {
-	sql := selectQuery + ` WHERE is_trial = TRUE AND is_active = TRUE
-			LIMIT 1;`
-
-	var trial Plan
-	err := r.pool.QueryRow(ctx, sql).Scan(
-		&trial.ID,
-		&trial.Name,
-		&trial.Description,
-		&trial.DevicesSupported,
-		&trial.TrafficLimitGB,
-		&trial.DurationDays,
-		&trial.IsActive,
-		&trial.IsTrial,
-		&trial.CreatedAt,
-		&trial.UpdatedAt,
-	)
-	if err != nil {
-		if errors2.Is(err, pgx.ErrNoRows) {
-			return Plan{}, errors.ErrPlanNotFound
-		}
-
-		return Plan{}, fmt.Errorf("get trial plan: %w", err)
-	}
-
-	return trial, nil
 }
 
 func (r *planRepository) ChangeName(ctx context.Context, ID uuid.UUID, newName string) error {

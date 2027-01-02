@@ -183,18 +183,23 @@ func (h *DefaultHandler) ProceedSubscription(ctx *th.Context, update telego.Upda
 			return err
 		}
 
+		usedTrial, err := h.apiClient.UserUsedTrial(query.From.ID)
+		if err != nil {
+			return err
+		}
+
 		msg := tu.Message(tu.ID(query.Message.GetChat().ID), loc.Text("welcome"))
-		msg.ReplyMarkup = keyboards.DefaultKeyboard(loc)
+		msg.ReplyMarkup = keyboards.DefaultKeyboard(loc, usedTrial)
 		_, err = ctx.Bot().SendMessage(ctx, msg)
 
 		return err
-	} else {
-		if err = ctx.Bot().AnswerCallbackQuery(ctx, &telego.AnswerCallbackQueryParams{
-			CallbackQueryID: query.ID,
-			Text:            loc.Text("not_subscribed"),
-		}); err != nil {
-			return err
-		}
+	}
+
+	if err = ctx.Bot().AnswerCallbackQuery(ctx, &telego.AnswerCallbackQueryParams{
+		CallbackQueryID: query.ID,
+		Text:            loc.Text("not_subscribed"),
+	}); err != nil {
+		return err
 	}
 
 	return nil

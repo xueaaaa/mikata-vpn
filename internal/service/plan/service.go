@@ -29,7 +29,8 @@ type PlanService interface {
 	) (uuid.UUID, error)
 	Get(ctx context.Context, ID uuid.UUID) (Plan, error)
 	GetAll(ctx context.Context) ([]Plan, error)
-	GetTrials(ctx context.Context) ([]Plan, error)
+	GetTrial(ctx context.Context) (Plan, error)
+	GetAllTrials(ctx context.Context) ([]Plan, error)
 	ChangeName(ctx context.Context, ID uuid.UUID, newName string) error
 	ChangeDescription(ctx context.Context, ID uuid.UUID, newDesc *string) error
 	ChangeDevicesSupported(ctx context.Context, ID uuid.UUID, newCount int) error
@@ -118,8 +119,28 @@ func (s *planService) GetAll(ctx context.Context) ([]Plan, error) {
 	return domains, nil
 }
 
-func (s *planService) GetTrials(ctx context.Context) ([]Plan, error) {
-	dbModels, err := s.repository.GetTrials(ctx)
+func (s *planService) GetTrial(ctx context.Context) (Plan, error) {
+	dbModel, err := s.repository.GetTrial(ctx)
+	if err != nil {
+		return Plan{}, err
+	}
+
+	return Plan{
+		ID:               dbModel.ID,
+		Name:             dbModel.Name,
+		Description:      dbModel.Description,
+		DevicesSupported: dbModel.DevicesSupported,
+		TrafficLimitGB:   dbModel.TrafficLimitGB,
+		Duration:         time.Duration(dbModel.DurationDays) * 24 * time.Hour,
+		IsActive:         dbModel.IsActive,
+		IsTrial:          dbModel.IsTrial,
+		CreatedAt:        dbModel.CreatedAt,
+		UpdatedAt:        dbModel.UpdatedAt,
+	}, nil
+}
+
+func (s *planService) GetAllTrials(ctx context.Context) ([]Plan, error) {
+	dbModels, err := s.repository.GetAllTrials(ctx)
 	if err != nil {
 		return nil, err
 	}

@@ -17,6 +17,7 @@ import (
 type UserHandler interface {
 	Create(w http.ResponseWriter, r *http.Request)
 	Get(w http.ResponseWriter, r *http.Request)
+	UsedTrial(w http.ResponseWriter, r *http.Request)
 	ChangeUsername(w http.ResponseWriter, r *http.Request)
 	Block(w http.ResponseWriter, r *http.Request)
 	Delete(w http.ResponseWriter, r *http.Request)
@@ -166,6 +167,23 @@ func (h *userHandler) Get(w http.ResponseWriter, r *http.Request) {
 	}
 
 	util.WriteResponse(w, http.StatusOK, user)
+}
+
+func (h *userHandler) UsedTrial(w http.ResponseWriter, r *http.Request) {
+	defer r.Body.Close()
+
+	u, _ := middleware.GetUser(r.Context())
+	used, err := h.service.UsedTrial(r.Context(), u.ID)
+	if err != nil {
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusInternalServerError, errors.ErrInternalServerError.Error())
+		return
+	}
+
+	util.WriteResponse(w, http.StatusOK, UsedTrialResponseDTO{
+		TelegramID: u.TelegramID,
+		Used:       used,
+	})
 }
 
 // ChangeUsername godoc

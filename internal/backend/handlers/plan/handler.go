@@ -16,9 +16,10 @@ import (
 type PlanHandler interface {
 	Create(w http.ResponseWriter, r *http.Request)
 	CreateTrial(w http.ResponseWriter, r *http.Request)
-	GetTrials(w http.ResponseWriter, r *http.Request)
 	Get(w http.ResponseWriter, r *http.Request)
 	GetAll(w http.ResponseWriter, r *http.Request)
+	GetTrial(w http.ResponseWriter, r *http.Request)
+	GetAllTrials(w http.ResponseWriter, r *http.Request)
 	ChangeName(w http.ResponseWriter, r *http.Request)
 	ChangeDescription(w http.ResponseWriter, r *http.Request)
 	ChangeDevicesSupported(w http.ResponseWriter, r *http.Request)
@@ -240,26 +241,6 @@ func (h *planHandler) Get(w http.ResponseWriter, r *http.Request) {
 	util.WriteResponse(w, http.StatusOK, plan)
 }
 
-// GetTrials godoc
-// @Summary List active and inactive trial plans (admin only)
-// @Tags Plans
-// @Produce json
-// @Security TelegramAuth
-// @Success 200 {array} plan.Plan
-// @Failure 401 "Unauthorized"
-// @Failure 403 "Forbidden"
-// @Failure 500 {object} errors.ErrorResponse
-// @Router /plan/trial [get]
-func (h *planHandler) GetTrials(w http.ResponseWriter, r *http.Request) {
-	plans, err := h.service.GetTrials(r.Context())
-	if err != nil {
-		h.logger.Error(err.Error())
-		util.WriteError(w, http.StatusInternalServerError, errors.ErrInternalServerError.Error())
-		return
-	}
-	util.WriteResponse(w, http.StatusOK, plans)
-}
-
 // GetAll godoc
 // @Summary Get all plans
 // @Tags Plans
@@ -278,6 +259,44 @@ func (h *planHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	util.WriteResponse(w, http.StatusOK, plans)
+}
+
+func (h *planHandler) GetTrial(w http.ResponseWriter, r *http.Request) {
+	defer r.Body.Close()
+
+	plan, err := h.service.GetTrial(r.Context())
+	if err != nil {
+		switch {
+		case errors2.Is(err, errors.ErrPlanNotFound):
+			util.WriteError(w, http.StatusNotFound, err.Error())
+		default:
+			h.logger.Error(err.Error())
+			util.WriteError(w, http.StatusInternalServerError, errors.ErrInternalServerError.Error())
+		}
+		return
+	}
+
+	util.WriteResponse(w, http.StatusOK, plan)
+}
+
+// GetTrials godoc
+// @Summary List active and inactive trial plans (admin only)
+// @Tags Plans
+// @Produce json
+// @Security TelegramAuth
+// @Success 200 {array} plan.Plan
+// @Failure 401 "Unauthorized"
+// @Failure 403 "Forbidden"
+// @Failure 500 {object} errors.ErrorResponse
+// @Router /plan/trial [get]
+func (h *planHandler) GetAllTrials(w http.ResponseWriter, r *http.Request) {
+	plans, err := h.service.GetAllTrials(r.Context())
+	if err != nil {
+		h.logger.Error(err.Error())
+		util.WriteError(w, http.StatusInternalServerError, errors.ErrInternalServerError.Error())
+		return
+	}
 	util.WriteResponse(w, http.StatusOK, plans)
 }
 
