@@ -571,6 +571,34 @@ func (c *APIClient) CreateRenewalOrder(
 	return result.OrderID, nil
 }
 
+func (c *APIClient) CreateTrial(telegramID int64) (uuid.UUID, error) {
+	req, err := http.NewRequest(http.MethodPost, c.baseURL+"/api/subscription/trial", nil)
+	if err != nil {
+		return uuid.Nil(), err
+	}
+	c.interceptUserTelegramID(req, telegramID)
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return uuid.Nil(), err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusCreated {
+		return uuid.Nil(), c.handleError(resp)
+	}
+
+	var result struct {
+		ID uuid.UUID `json:"id"`
+	}
+	err = json.NewDecoder(resp.Body).Decode(&result)
+	if err != nil {
+		return uuid.Nil(), err
+	}
+
+	return result.ID, nil
+}
+
 func (c *APIClient) GetUnsent(telegramID int64) ([]notification.Notification, error) {
 	req, err := http.NewRequest(http.MethodGet, c.baseURL+"/api/notification/unsent", nil)
 	if err != nil {

@@ -64,7 +64,9 @@ func (h *subscriptionHandler) Trial(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	util.WriteResponse(w, http.StatusCreated, id)
+	util.WriteResponse(w, http.StatusCreated, TrialResponseDTO{
+		ID: id,
+	})
 }
 
 // Get godoc

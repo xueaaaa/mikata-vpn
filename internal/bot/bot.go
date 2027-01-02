@@ -146,6 +146,9 @@ func (b *Bot) Run(ctx context.Context) error {
 	bh.Handle(planHandler.Pay, th.CallbackDataPrefix(string(util.CreatePayment)))
 	bh.Handle(planHandler.CheckPayment, th.CallbackDataPrefix(string(util.CheckPayment)))
 
+	trials := bh.Group(th.CallbackDataPrefix(string(util.ActivateTrial)))
+	trials.Use(planHandler.AcceptNewOrder)
+	trials.Handle(subscriptionHandler.Trial)
 	bh.Handle(subscriptionHandler.ViewAll, func(ctx context.Context, update telego.Update) bool {
 		if update.Message == nil || update.Message.From == nil {
 			return false

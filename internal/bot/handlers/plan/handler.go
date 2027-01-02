@@ -142,7 +142,7 @@ func (h *PlanHandler) ViewTrial(ctx *th.Context, update telego.Update) error {
 	})
 	msg := tu.Message(tu.ID(update.Message.GetChat().ID), description)
 	msg.ParseMode = "HTML"
-	//msg.ReplyMarkup = keyboards.TrialKeyboard(loc, subs, plans)
+	msg.ReplyMarkup = keyboards.TrialKeyboard(loc)
 	_, err = ctx.Bot().SendMessage(ctx, msg)
 
 	return err
