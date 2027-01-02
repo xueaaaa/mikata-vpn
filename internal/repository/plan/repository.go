@@ -33,6 +33,7 @@ type PlanRepository interface {
 	) (uuid.UUID, error)
 	Get(ctx context.Context, ID uuid.UUID) (Plan, error)
 	GetAll(ctx context.Context) ([]Plan, error)
+	GetTrials(ctx context.Context) ([]Plan, error)
 	GetTrial(ctx context.Context) (Plan, error)
 	ChangeName(ctx context.Context, ID uuid.UUID, newName string) error
 	ChangeDescription(ctx context.Context, ID uuid.UUID, newDesc *string) error
@@ -146,7 +147,7 @@ func (r *planRepository) CreateTrial(
 	return id, nil
 }
 
-const selectQuery = `SELECT id, name, description, devices_supported, traffic_limit_gb, duration_days, is_active, created_at, updated_at
+const selectQuery = `SELECT id, name, description, devices_supported, traffic_limit_gb, duration_days, is_active, is_trial, created_at, updated_at
 			FROM plans`
 
 func (r *planRepository) Get(ctx context.Context, ID uuid.UUID) (Plan, error) {
@@ -161,6 +162,7 @@ func (r *planRepository) Get(ctx context.Context, ID uuid.UUID) (Plan, error) {
 		&plan.TrafficLimitGB,
 		&plan.DurationDays,
 		&plan.IsActive,
+		&plan.IsTrial,
 		&plan.CreatedAt,
 		&plan.UpdatedAt,
 	)
@@ -200,6 +202,7 @@ func (r *planRepository) GetAll(ctx context.Context) ([]Plan, error) {
 			&plan.TrafficLimitGB,
 			&plan.DurationDays,
 			&plan.IsActive,
+			&plan.IsTrial,
 			&plan.CreatedAt,
 			&plan.UpdatedAt,
 		)
@@ -212,6 +215,45 @@ func (r *planRepository) GetAll(ctx context.Context) ([]Plan, error) {
 
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("get all plans: %w", err)
+	}
+
+	return plans, nil
+}
+
+func (r *planRepository) GetTrials(ctx context.Context) ([]Plan, error) {
+	sql := selectQuery + ` WHERE is_trial = TRUE
+			ORDER BY is_active DESC, created_at DESC, id DESC;`
+
+	rows, err := r.pool.Query(ctx, sql)
+	if err != nil {
+		return nil, fmt.Errorf("get trial plans: %w", err)
+	}
+	defer rows.Close()
+
+	plans := make([]Plan, 0)
+	for rows.Next() {
+		var plan Plan
+		err = rows.Scan(
+			&plan.ID,
+			&plan.Name,
+			&plan.Description,
+			&plan.DevicesSupported,
+			&plan.TrafficLimitGB,
+			&plan.DurationDays,
+			&plan.IsActive,
+			&plan.IsTrial,
+			&plan.CreatedAt,
+			&plan.UpdatedAt,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("get trial plans: %w", err)
+		}
+
+		plans = append(plans, plan)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("get trial plans: %w", err)
 	}
 
 	return plans, nil
@@ -230,6 +272,7 @@ func (r *planRepository) GetTrial(ctx context.Context) (Plan, error) {
 		&trial.TrafficLimitGB,
 		&trial.DurationDays,
 		&trial.IsActive,
+		&trial.IsTrial,
 		&trial.CreatedAt,
 		&trial.UpdatedAt,
 	)

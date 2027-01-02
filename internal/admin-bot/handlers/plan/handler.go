@@ -1,8 +1,11 @@
 package plan
 
 import (
+	"errors"
+	"net/http"
 	"strings"
 	"time"
+	"uuid"
 
 	"github.com/mymmrac/telego"
 	th "github.com/mymmrac/telego/telegohandler"
@@ -38,9 +41,17 @@ func (h *PlanHandler) View(ctx *th.Context, update telego.Update) error {
 		err = h.apiClient.DeletePlan(admin, id)
 	case "enable", "disable":
 		err = h.apiClient.ChangePlanActive(admin, id, action == "enable")
+		var response api_client.ResponseError
+		if item.IsTrial && action == "enable" && errors.As(err, &response) && response.StatusCode == http.StatusConflict {
+			return util.Reply(ctx, update, loc.Text("trial_conflict"), nil)
+		}
 	case "view":
 		keyboard := keyboards.ActionsKeyboard(loc, util.Plan, raw, item.IsActive)
 		data := map[string]any{"Item": item}
+		data["Duration"] = loc.Plural("days", int(item.Duration/(24*time.Hour)))
+		if item.IsTrial {
+			return util.Reply(ctx, update, loc.Template("plan", data), keyboard)
+		}
 		prices, err := h.apiClient.GetPlanPaymentProviders(admin, id)
 		if err != nil {
 			return err
@@ -49,7 +60,6 @@ func (h *PlanHandler) View(ctx *th.Context, update telego.Update) error {
 			button := keyboards.Button(p.Price.String()+" "+p.Currency, util.Price, "view", p.ID.String())
 			keyboard.InlineKeyboard = append(keyboard.InlineKeyboard, []telego.InlineKeyboardButton{button})
 		}
-		data["Duration"] = loc.Plural("days", int(item.Duration/(24*time.Hour)))
 		return util.Reply(ctx, update, loc.Template("plan", data), keyboard)
 	default:
 		return util.ErrInvalidInput
@@ -64,6 +74,14 @@ func (h *PlanHandler) View(ctx *th.Context, update telego.Update) error {
 }
 
 func (h *PlanHandler) Create(ctx *th.Context, update telego.Update) error {
+	return h.create(ctx, update, false)
+}
+
+func (h *PlanHandler) CreateTrial(ctx *th.Context, update telego.Update) error {
+	return h.create(ctx, update, true)
+}
+
+func (h *PlanHandler) create(ctx *th.Context, update telego.Update, trial bool) error {
 	admin, loc := util.Details(update)
 	parts := strings.SplitN(util.Arguments(update), "|", 5)
 	if len(parts) < 4 {
@@ -88,7 +106,12 @@ func (h *PlanHandler) Create(ctx *th.Context, update telego.Update) error {
 	if len(parts) == 5 {
 		description = &parts[4]
 	}
-	id, err := h.apiClient.CreatePlan(admin, parts[0], description, devices, traffic, days, false)
+	var id uuid.UUID
+	if trial {
+		id, err = h.apiClient.CreateTrial(admin, parts[0], description, devices, traffic, days)
+	} else {
+		id, err = h.apiClient.CreatePlan(admin, parts[0], description, devices, traffic, days, false)
+	}
 	if err != nil {
 		return err
 	}
@@ -154,6 +177,19 @@ func trafficLimit(value string) (*int, error) {
 		return nil, err
 	}
 	return &n, nil
+}
+
+func (h *PlanHandler) Trials(ctx *th.Context, update telego.Update) error {
+	admin, loc := util.Details(update)
+	trials, err := h.apiClient.GetTrials(admin)
+	if err != nil {
+		return err
+	}
+	text := loc.Text("trials")
+	if len(trials) == 0 {
+		text = loc.Text("trials_empty") + "\n\n" + text
+	}
+	return util.Reply(ctx, update, text, keyboards.PlansKeyboard(trials))
 }
 
 func (h *PlanHandler) ViewAll(ctx *th.Context, update telego.Update) error {

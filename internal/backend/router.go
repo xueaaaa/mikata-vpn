@@ -71,6 +71,7 @@ func NewRouter(
 
 				r.Post("/", plan.Create)
 				r.Post("/trial", plan.CreateTrial)
+				r.Get("/trial", plan.GetTrials)
 				r.Patch("/name", plan.ChangeName)
 				r.Patch("/description", plan.ChangeDescription)
 				r.Patch("/devices", plan.ChangeDevicesSupported)

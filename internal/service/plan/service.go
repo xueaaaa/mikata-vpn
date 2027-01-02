@@ -29,6 +29,7 @@ type PlanService interface {
 	) (uuid.UUID, error)
 	Get(ctx context.Context, ID uuid.UUID) (Plan, error)
 	GetAll(ctx context.Context) ([]Plan, error)
+	GetTrials(ctx context.Context) ([]Plan, error)
 	ChangeName(ctx context.Context, ID uuid.UUID, newName string) error
 	ChangeDescription(ctx context.Context, ID uuid.UUID, newDesc *string) error
 	ChangeDevicesSupported(ctx context.Context, ID uuid.UUID, newCount int) error
@@ -86,6 +87,7 @@ func (s *planService) Get(ctx context.Context, ID uuid.UUID) (Plan, error) {
 		TrafficLimitGB:   dbModel.TrafficLimitGB,
 		Duration:         time.Duration(dbModel.DurationDays) * 24 * time.Hour,
 		IsActive:         dbModel.IsActive,
+		IsTrial:          dbModel.IsTrial,
 		CreatedAt:        dbModel.CreatedAt,
 		UpdatedAt:        dbModel.UpdatedAt,
 	}, nil
@@ -107,6 +109,32 @@ func (s *planService) GetAll(ctx context.Context) ([]Plan, error) {
 			TrafficLimitGB:   m.TrafficLimitGB,
 			Duration:         time.Duration(m.DurationDays) * 24 * time.Hour,
 			IsActive:         m.IsActive,
+			IsTrial:          m.IsTrial,
+			CreatedAt:        m.CreatedAt,
+			UpdatedAt:        m.UpdatedAt,
+		}
+	}
+
+	return domains, nil
+}
+
+func (s *planService) GetTrials(ctx context.Context) ([]Plan, error) {
+	dbModels, err := s.repository.GetTrials(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	domains := make([]Plan, len(dbModels))
+	for i, m := range dbModels {
+		domains[i] = Plan{
+			ID:               m.ID,
+			Name:             m.Name,
+			Description:      m.Description,
+			DevicesSupported: m.DevicesSupported,
+			TrafficLimitGB:   m.TrafficLimitGB,
+			Duration:         time.Duration(m.DurationDays) * 24 * time.Hour,
+			IsActive:         m.IsActive,
+			IsTrial:          m.IsTrial,
 			CreatedAt:        m.CreatedAt,
 			UpdatedAt:        m.UpdatedAt,
 		}
