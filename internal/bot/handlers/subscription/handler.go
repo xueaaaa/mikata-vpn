@@ -131,7 +131,7 @@ func (h *SubscriptionHandler) View(ctx *th.Context, update telego.Update) error 
 	msg := tu.Message(tu.ID(query.Message.GetChat().ID), desc)
 	msg.ParseMode = "HTML"
 	if p.IsActive && sub.URL != nil {
-		msg.ReplyMarkup = keyboards.SubscriptionKeyboard(loc, sub.ID, *sub.URL)
+		msg.ReplyMarkup = keyboards.SubscriptionKeyboard(loc, sub.ID, *sub.URL, p.IsTrial)
 	}
 	_, err = ctx.Bot().SendMessage(ctx, msg)
 
